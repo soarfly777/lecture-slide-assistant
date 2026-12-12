@@ -1,0 +1,7 @@
+.venv/
+.env
+materials/
+output/
+*.pptx
+data/cache/
+__pycache__/
