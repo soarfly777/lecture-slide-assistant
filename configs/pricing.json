@@ -2,6 +2,6 @@
   "_comment": "価格は https://aistudio.google.com/docs/pricing の値(USD/100万トークン)を転記する。null の間はLLM呼び出しを拒否する",
   "currency": "USD",
   "models": {
-    "gemini-3.1-flash-lite": {"input_per_m": null, "output_per_m": null}
+    "gemini-3.1-flash-lite": {"input_per_m": 0.25, "output_per_m": 1.50}
   }
 }
