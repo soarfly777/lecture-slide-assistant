@@ -41,7 +41,12 @@ class BudgetGuard:
 
     @classmethod
     def from_env(cls) -> "BudgetGuard":
-        limit = float(os.environ["LSA_BUDGET_USD"])
+        raw = os.environ.get("LSA_BUDGET_USD")
+        if not raw:
+            raise RuntimeError(
+                "LSA_BUDGET_USD が未設定です。.env に LSA_BUDGET_USD=3 を追加してください"
+            )
+        limit = float(raw)
         ratio = float(os.getenv("LSA_BUDGET_STOP_RATIO") or "0.8")
         ledger = Path(os.getenv("LSA_LEDGER_PATH") or "output/usage_ledger.jsonl")
         return cls(limit, ledger, ratio)

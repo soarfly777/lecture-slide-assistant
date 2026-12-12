@@ -33,4 +33,9 @@ def test_missing_price_is_rejected(tmp_path):
     )
     with pytest.raises(ValueError):
         load_price(path, "m")
-        
+
+def test_from_env_requires_budget(monkeypatch):
+    monkeypatch.delenv("LSA_BUDGET_USD", raising=False)
+    with pytest.raises(RuntimeError):
+        BudgetGuard.from_env()      
+          
