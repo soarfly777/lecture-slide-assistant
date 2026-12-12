@@ -74,6 +74,7 @@ def test_fetch_extracts_title_dates_and_text(tmp_path):
     assert page.title == "Git Branch"
     assert page.published_at == "2025-03-01"
     assert page.modified_at == "2026-10-02"
+    assert page.modified_source == "meta"
     assert "A branch is a pointer." in page.text
     assert "menu" not in page.text and "alert" not in page.text
     assert page.retrieved_at == "2026-12-12T00:00:00+00:00"
@@ -167,4 +168,12 @@ def test_throttle_spaces_requests_to_same_host(tmp_path):
     fetcher.fetch(URL)
     fetcher.fetch(other)
     assert fake.sleeps == [1.0]
+
+def test_last_modified_header_is_marked_as_http_header(tmp_path):
+    html = b"<html><head><title>T</title></head><body><p>x</p></body></html>"
+    headers = {"Content-Type": "text/html", "Last-Modified": "Sat, 12 Dec 2026 00:45:47 GMT"}
+    fetcher, _ = make_fetcher(tmp_path, {URL: FakeResp(200, html, headers)})
+    page = fetcher.fetch(URL)
+    assert page.modified_at == "Sat, 12 Dec 2026 00:45:47 GMT"
+    assert page.modified_source == "http_header"
     

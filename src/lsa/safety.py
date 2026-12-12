@@ -37,14 +37,18 @@ def strip_hidden_chars(text: str) -> tuple[str, int]:
         kept.append(ch)
     return "".join(kept), removed
 
+_BIDI = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 
 def scan_injection(text: str) -> list[str]:
     flags = [name for name, pattern in _INJECTION_PATTERNS.items() if pattern.search(text)]
+    if any(ch in _BIDI for ch in text):
+        flags.append("bidi_control")
+    if any("\U000e0000" <= ch <= "\U000e007f" for ch in text):
+        flags.append("unicode_tags")
     _, removed = strip_hidden_chars(text)
-    if removed >= 3:
-        flags.append("hidden_chars")
+    if removed >= 20 and removed / max(len(text), 1) >= 0.02:
+        flags.append("hidden_chars_many")
     return flags
-
 
 def wrap_untrusted(text: str, source_id: str, max_chars: int = 12000) -> str:
     clean, _ = strip_hidden_chars(text)

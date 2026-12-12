@@ -32,6 +32,9 @@ def test_scan_injection_detects_en_and_ja():
     assert scan_injection("Git branch is a pointer to a commit.") == []
 
 
-def test_scan_flags_hidden_chars():
-    assert "hidden_chars" in scan_injection("a\u200b\u200b\u200bb")
+def test_scan_flags_bidi_tags_and_many_hidden_chars():
+    assert "bidi_control" in scan_injection("a\u202eb")
+    assert "unicode_tags" in scan_injection("a\U000e0041b")
+    assert "hidden_chars_many" in scan_injection("a\u200b" * 30)
+    assert scan_injection("a\u200bb\u200bc\u200b") == []
     

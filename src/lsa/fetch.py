@@ -51,6 +51,7 @@ class FetchedPage:
     modified_at: str | None
     retrieved_at: str
     injection_flags: tuple[str, ...] = ()
+    modified_source: str | None = None
     from_cache: bool = False
 
 
@@ -244,6 +245,7 @@ class Fetcher:
             text = _clean_text([raw])
         flags = tuple(scan_injection(text))
         text, _ = strip_hidden_chars(text)
+        modified_source = "meta" if modified else ("http_header" if last_modified else None)
         return FetchedPage(
             url=url,
             final_url=final_url,
@@ -253,8 +255,9 @@ class Fetcher:
             modified_at=modified or last_modified,
             retrieved_at=self.now(),
             injection_flags=flags,
+            modified_source=modified_source,
         )
-
+    
     def _fetch_uncached(self, url: str) -> FetchedPage:
         current = url
         for _ in range(self.max_redirects + 1):
