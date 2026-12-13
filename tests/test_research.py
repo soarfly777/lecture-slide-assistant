@@ -6,7 +6,7 @@ from lsa.budget import BudgetGuard, Price
 from lsa.config import TopicConfig
 from lsa.fetch import FetchBlocked, FetchedPage
 from lsa.llm import LLMClient, LLMResult
-from lsa.research import run_research
+from lsa.research import collect_urls, run_research
 from lsa.search import SearchHit
 from lsa.sources import SourceRecord, SourceStore
 
@@ -110,9 +110,10 @@ class FakeFetcher:
     def fetch(self, url):
         self.calls.append(url)
         if url in self.blocked:
-            raise FetchBlocked(self.blocked[url], url)
+            value = self.blocked[url]
+            reason, target = value if isinstance(value, tuple) else (value, url)
+            raise FetchBlocked(reason, target)
         return self.pages[url]
-
 
 class FakeSearcher:
     def __init__(self, urls):
@@ -217,4 +218,42 @@ def test_invalid_llm_output_is_skipped(tmp_path):
         make_topic(), "fallback", fetcher=fetcher, llm=llm, store=SourceStore(tmp_path / "s.jsonl")
     )
     assert result.skipped == [(SEED, "llm_invalid_output")]
+
+def test_duplicate_final_url_is_skipped(tmp_path):
+    llm, _ = make_llm(tmp_path)
+    store = SourceStore(tmp_path / "s.jsonl")
+    page = make_page(SEED)
+    fetcher = FakeFetcher(pages={MERGE: page, COMMIT: page})
+    topic = make_topic(seed_urls=[MERGE, COMMIT])
+    result = run_research(topic, "fallback", fetcher=fetcher, llm=llm, store=store)
+    assert len(result.records) == 1
+    assert result.skipped == [(COMMIT, "duplicate_final_url")]
+
+
+def test_low_relevance_is_skipped_and_not_stored(tmp_path):
+    llm, _ = make_llm(tmp_path, dict(PAYLOAD, relevance=1))
+    store = SourceStore(tmp_path / "s.jsonl")
+    fetcher = FakeFetcher(pages={SEED: make_page(SEED)})
+    result = run_research(make_topic(), "fallback", fetcher=fetcher, llm=llm, store=store)
+    assert result.skipped == [(SEED, "low_relevance")]
+    assert store.load() == {}
+
+
+def test_redirect_target_is_shown_in_skip_reason(tmp_path):
+    llm, _ = make_llm(tmp_path)
+    blocked = {SEED: ("domain_not_allowed", "https://other.example/x")}
+    result = run_research(
+        make_topic(),
+        "fallback",
+        fetcher=FakeFetcher(blocked=blocked),
+        llm=llm,
+        store=SourceStore(tmp_path / "s.jsonl"),
+    )
+    assert result.skipped == [(SEED, "domain_not_allowed -> https://other.example/x")]
+
+
+def test_collect_urls_normalizes_and_dedupes():
+    topic = make_topic(seed_urls=[SEED + "?ref=cms&x=1"], max_sources=10)
+    urls = collect_urls(topic, "online", FakeSearcher([SEED + "?x=1", MERGE]))
+    assert urls == [SEED + "?x=1", MERGE]
     

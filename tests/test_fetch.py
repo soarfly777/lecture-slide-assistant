@@ -1,6 +1,6 @@
 import pytest
 
-from lsa.fetch import FetchBlocked, Fetcher
+from lsa.fetch import FetchBlocked, Fetcher, normalize_url
 
 HTML = (
     "<html><head><title> Git  Branch </title>"
@@ -176,4 +176,16 @@ def test_last_modified_header_is_marked_as_http_header(tmp_path):
     page = fetcher.fetch(URL)
     assert page.modified_at == "Sat, 12 Dec 2026 00:45:47 GMT"
     assert page.modified_source == "http_header"
-    
+
+def test_normalize_url_strips_tracking_params_and_fragment():
+    assert normalize_url("https://a.com/p?ref=cms&silentLogin=done&x=1#frag") == "https://a.com/p?x=1"
+    assert normalize_url("https://a.com/p?utm_source=n") == "https://a.com/p"
+
+
+def test_markdown_content_type_is_accepted(tmp_path):
+    body = "# Title\n\nhello markdown".encode("utf-8")
+    headers = {"Content-Type": "text/markdown; charset=utf-8"}
+    fetcher, _ = make_fetcher(tmp_path, {URL: FakeResp(200, body, headers)})
+    page = fetcher.fetch(URL)
+    assert "hello markdown" in page.text
+     

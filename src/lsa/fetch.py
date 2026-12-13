@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Callable
 from urllib import robotparser
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlsplit, urlunsplit
 
 from lsa.safety import scan_injection, strip_hidden_chars
 
@@ -21,7 +21,8 @@ HEADERS = {
     "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9",
 }
 HTML_TYPES = {"text/html", "application/xhtml+xml"}
-TEXT_TYPES = {"text/plain"}
+TEXT_TYPES = {"text/plain", "text/markdown"}
+TRACKING_PARAMS = {"ref", "silentlogin", "fbclid", "gclid", "mc_cid", "mc_eid"}
 PUBLISHED_KEYS = {
     "article:published_time",
     "datepublished",
@@ -125,6 +126,14 @@ def host_allowed(host: str, allowlist: list[str]) -> bool:
     domains = [d.lower().lstrip(".") for d in allowlist]
     return any(host == d or host.endswith("." + d) for d in domains)
 
+def normalize_url(url: str) -> str:
+    parts = urlsplit(url)
+    query = [
+        (key, value)
+        for key, value in parse_qsl(parts.query, keep_blank_values=True)
+        if key.lower() not in TRACKING_PARAMS and not key.lower().startswith("utm_")
+    ]
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
 
 def _is_private_host(host: str) -> bool:
     if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
@@ -289,7 +298,7 @@ class Fetcher:
             if redirect_to is not None:
                 current = redirect_to
                 continue
-            return self._build_page(url, current, ctype, body, last_modified)
+            return self._build_page(url, normalize_url(current), ctype, body, last_modified)
         raise FetchBlocked("too_many_redirects", url)
 
     def _read_cache(self, key: str) -> FetchedPage | None:
@@ -316,6 +325,7 @@ class Fetcher:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def fetch(self, url: str) -> FetchedPage:
+        url = normalize_url(url)
         key = hashlib.sha256(url.encode("utf-8")).hexdigest()
         try:
             self._check_url(url)

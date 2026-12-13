@@ -204,4 +204,10 @@ def test_freshness_uses_content_date():
     today = date(2026, 12, 13)
     assert freshness_label(make_record(content_date="2026-09-28"), today) == "ok"
     assert freshness_label(make_record(content_date="2024-01-01"), today) == "stale"
-       
+
+def test_relevance_is_validated(tmp_path):
+    llm, _ = make_llm(tmp_path, dict(PAYLOAD, relevance=4))
+    assert build_record(make_page(), llm, PRIMARY, "Git").relevance == 4
+    llm2, _ = make_llm(tmp_path / "b", dict(PAYLOAD, relevance=9))
+    assert build_record(make_page(), llm2, PRIMARY, "Git").relevance is None
+    

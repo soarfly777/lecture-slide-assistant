@@ -5,3 +5,4 @@ output/
 *.pptx
 data/cache/
 __pycache__/
+*.egg-info/

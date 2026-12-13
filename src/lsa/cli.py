@@ -26,7 +26,7 @@ def cmd_research(args) -> int:
         f"topic={topic.id} mode={args.mode} "
         f"records={len(result.records)} skipped={len(result.skipped)}"
     )
-    for record in result.records:
+    for record in sorted(result.records, key=lambda r: r.url):
         print(
             f"  OK {freshness_label(record, today)} {record.source_type} "
             f"points={len(record.key_points)} {record.url}"
