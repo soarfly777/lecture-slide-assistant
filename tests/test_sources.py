@@ -167,4 +167,41 @@ def test_store_roundtrip_and_upsert(tmp_path):
     assert len(lines) == 2
     assert json.loads(lines.pop(0))["id"] == "S1"
     
-    
+ARCHIVED_URL_PATTERNS = [r"/docs/[^/]+/\d+\.\d+(\.\d+)?/?$"]
+
+def test_archived_version_detected_by_url_rule_even_if_llm_says_false(tmp_path):
+    llm, _ = make_llm(tmp_path, PAYLOAD)
+    page = make_page(url="https://git-scm.com/docs/git-branch/2.36.0")
+    rec = build_record(page, llm, PRIMARY, "Git", archived_url_patterns=ARCHIVED_URL_PATTERNS)
+    assert rec.is_archived_version is True
+
+
+def test_archived_version_detected_by_text_marker(tmp_path):
+    llm, _ = make_llm(tmp_path, PAYLOAD)
+    text = "Git - git-branch Documentation\n\nVersion 2.36.0 ▾ git-branch last updated in 2.56.0\n\nbody"
+    rec = build_record(make_page(text=text), llm, PRIMARY, "Git")
+    assert rec.is_archived_version is True
+
+
+def test_latest_page_marker_is_not_archived(tmp_path):
+    llm, _ = make_llm(tmp_path, PAYLOAD)
+    text = "Latest version ▾ git-branch last updated in 2.56.0\n\nbody"
+    rec = build_record(make_page(text=text), llm, PRIMARY, "Git")
+    assert rec.is_archived_version is False
+
+
+def test_content_date_requires_presence_in_page_text(tmp_path):
+    payload = dict(PAYLOAD, content_date="2026-09-28")
+    llm, _ = make_llm(tmp_path, payload)
+    kept = build_record(make_page(text="2.56.0 *2026-09-28*"), llm, PRIMARY, "Git")
+    assert kept.content_date == "2026-09-28"
+    llm2, _ = make_llm(tmp_path / "b", payload)
+    dropped = build_record(make_page(text="no date here"), llm2, PRIMARY, "Git")
+    assert dropped.content_date is None
+
+
+def test_freshness_uses_content_date():
+    today = date(2026, 12, 13)
+    assert freshness_label(make_record(content_date="2026-09-28"), today) == "ok"
+    assert freshness_label(make_record(content_date="2024-01-01"), today) == "stale"
+       
