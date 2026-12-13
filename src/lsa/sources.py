@@ -27,8 +27,8 @@ SYSTEM_INSTRUCTIONS = (
 ARCHIVED_TEXT_MARKER = re.compile(
     r"(?m)^Version\s+\d+(?:\.\d+)+\s*(?:▾\s*)?\S+\s+last updated in\b"
 )
-ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 @dataclass(frozen=True)
 class SourceRecord:
@@ -64,7 +64,6 @@ def detect_archived_version(url: str, text: str, url_patterns: list[str] | None 
         return True
     return bool(ARCHIVED_TEXT_MARKER.search(text))
 
-
 def _parse_json(text: str) -> dict:
     cleaned = text.strip()
     if cleaned.startswith("```"):
@@ -73,10 +72,11 @@ def _parse_json(text: str) -> dict:
         data = json.loads(cleaned)
     except json.JSONDecodeError as exc:
         raise ValueError("LLMの応答がJSONではありません") from exc
+    if isinstance(data, list) and len(data) == 1:
+        (data,) = data
     if not isinstance(data, dict):
         raise ValueError("LLMの応答がJSONオブジェクトではありません")
     return data
-
 
 def _validate(data: dict) -> dict:
     points = data.get("key_points")
@@ -115,12 +115,13 @@ def build_record(
     *,
     archived_url_patterns: list[str] | None = None,
     cache_tag: str = "default",
+    temperature: float = 0.0,
 ) -> SourceRecord:
     rid = record_id(page.final_url)
     prompt = f"題材: {topic_hint}\n\n" + wrap_untrusted(page.text, rid, max_chars=30000)
     system = UNTRUSTED_SYSTEM_NOTICE + "\n\n" + SYSTEM_INSTRUCTIONS
     result = llm.generate(
-        prompt, system=system, json_mode=True, temperature=0.0, cache_tag=cache_tag
+        prompt, system=system, json_mode=True, temperature=temperature, cache_tag=cache_tag
     )
     data = _validate(_parse_json(result.text))
     points = [
@@ -156,9 +157,7 @@ def build_record(
         relevance=data["relevance"],
     )
 
-
-_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
-
+_ISO = re.compile(r"^(\d{4})[-/](\d{2})[-/](\d{2})")
 
 def _parse_iso(value: str | None) -> date | None:
     match = _ISO.match(value or "")

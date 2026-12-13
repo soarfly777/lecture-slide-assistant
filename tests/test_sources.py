@@ -210,4 +210,12 @@ def test_relevance_is_validated(tmp_path):
     assert build_record(make_page(), llm, PRIMARY, "Git").relevance == 4
     llm2, _ = make_llm(tmp_path / "b", dict(PAYLOAD, relevance=9))
     assert build_record(make_page(), llm2, PRIMARY, "Git").relevance is None
-    
+
+def test_slash_dates_are_parsed_for_freshness():
+    today = date(2026, 12, 13)
+    assert freshness_label(make_record(published_at="2022/10/06"), today) == "stale"
+
+def test_single_item_json_array_is_accepted(tmp_path):
+    llm, _ = make_llm(tmp_path, [PAYLOAD])
+    rec = build_record(make_page(), llm, PRIMARY, "Git")
+    assert rec.key_points == PAYLOAD["key_points"]

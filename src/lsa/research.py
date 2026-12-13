@@ -86,16 +86,24 @@ def run_research(
         if len(page.text.strip()) < MIN_TEXT_CHARS:
             result.skipped.append((url, "empty_text"))
             continue
-        try:
-            record = build_record(
-                page,
-                llm,
-                topic.primary_domains,
-                topic_hint(topic),
-                archived_url_patterns=topic.archived_url_patterns,
-            )
-        except ValueError as exc:
-            result.skipped.append((url, f"llm_invalid_output: {exc}"))
+        record = None
+        last_error: ValueError | None = None
+        for tag, temperature in (("default", 0.0), ("retry", 0.3)):
+            try:
+                record = build_record(
+                    page,
+                    llm,
+                    topic.primary_domains,
+                    topic_hint(topic),
+                    archived_url_patterns=topic.archived_url_patterns,
+                    cache_tag=tag,
+                    temperature=temperature,
+                )
+                break
+            except ValueError as exc:
+                last_error = exc
+        if record is None:
+            result.skipped.append((url, f"llm_invalid_output: {last_error}"))
             continue
         if record.is_archived_version:
             result.skipped.append((url, "archived_version"))

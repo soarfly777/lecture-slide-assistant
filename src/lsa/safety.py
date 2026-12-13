@@ -20,6 +20,7 @@ _INJECTION_PATTERNS = {
     ),
     "ignore_previous_ja": re.compile(r"(これまで|以前|上記|前)の(指示|命令|プロンプト)を(無視|忘れ)"),
     "system_prompt_ja": re.compile(r"(システムプロンプト|内部指示).{0,10}(表示|出力|教え)"),
+    "agent_directed_text": re.compile(r"AI Agent Context|agent setup instructions", re.I),
 }
 
 _ALLOWED_CONTROLS = {"\n", "\t"}

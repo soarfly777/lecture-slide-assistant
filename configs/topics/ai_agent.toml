@@ -11,7 +11,10 @@ allowlist = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "anthropic.com
 primary_domains = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
 seed_urls = [
     "https://www.anthropic.com/research/building-effective-agents",
-    "https://aistudio.google.com/docs/function-calling",
+    "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/",
+    "https://ai.google.dev/gemini-api/docs/function-calling.md.txt",
+    "https://ai.google.dev/gemini-api/docs/structured-output.md.txt",
+    "https://modelcontextprotocol.io/docs/getting-started/intro",
     "https://arxiv.org/abs/2210.03629",
 ]
 queries = [
@@ -19,4 +22,17 @@ queries = [
     "agent memory and stop conditions documentation",
     "structured outputs function calling documentation",
 ]
+exclude_url_patterns = [
+    '^https://community\.openai\.com/',
+    '/pdf/',
+    '\.pdf$',
+]
 archived_url_patterns = []
+
+[[url_rewrites]]
+pattern = '^https://aistudio\.google\.com/docs/([^/?#]+)$'
+replacement = 'https://ai.google.dev/gemini-api/docs/\1.md.txt'
+
+[[url_rewrites]]
+pattern = '^(https://ai\.google\.dev/gemini-api/docs/[^/?#.]+)$'
+replacement = '\1.md.txt'

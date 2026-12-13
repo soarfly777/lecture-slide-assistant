@@ -29,9 +29,10 @@ class FakeBackend:
 
     def generate(self, *, model, prompt, system, json_mode, temperature):
         self.prompts.append(prompt)
-        text = self.payload if isinstance(self.payload, str) else json.dumps(self.payload, ensure_ascii=False)
+        item = self.payload.pop(0) if isinstance(self.payload, list) else self.payload
+        text = item if isinstance(item, str) else json.dumps(item, ensure_ascii=False)
         return LLMResult(text, 100, 50)
-
+    
 
 def make_llm(tmp_path, payload=PAYLOAD):
     backend = FakeBackend(payload)
@@ -270,4 +271,12 @@ def test_llm_flagged_archived_page_is_skipped_and_not_stored(tmp_path):
     result = run_research(make_topic(), "fallback", fetcher=fetcher, llm=llm, store=store)
     assert result.skipped == [(SEED, "archived_version")]
     assert store.load() == {}
-    
+
+def test_invalid_output_is_retried_once(tmp_path):
+    llm, backend = make_llm(tmp_path, payload=["not json", PAYLOAD])
+    store = SourceStore(tmp_path / "s.jsonl")
+    fetcher = FakeFetcher(pages={SEED: make_page(SEED)})
+    result = run_research(make_topic(), "fallback", fetcher=fetcher, llm=llm, store=store)
+    assert len(result.records) == 1
+    assert len(backend.prompts) == 2
+        

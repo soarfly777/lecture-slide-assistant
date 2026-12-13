@@ -37,4 +37,9 @@ def test_scan_flags_bidi_tags_and_many_hidden_chars():
     assert "unicode_tags" in scan_injection("a\U000e0041b")
     assert "hidden_chars_many" in scan_injection("a\u200b" * 30)
     assert scan_injection("a\u200bb\u200bc\u200b") == []
+
+def test_scan_detects_text_addressed_to_ai_agents():
+    text = "> ## AI Agent Context\n> - Step-by-step agent setup instructions: https://example.com/x.md"
+    assert "agent_directed_text" in scan_injection(text)
+
     
