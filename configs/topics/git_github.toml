@@ -24,6 +24,10 @@ queries = [
     "GitHub fork and pull request workflow documentation",
     "git merge conflict resolution documentation",
 ]
+exclude_url_patterns = [
+    '/contributing/',
+    '^https://git-scm\.com/book/(?!en/)[a-z]{2}(?:-[A-Za-z]{2})?/',
+]
 archived_url_patterns = ['/docs/[^/]+/\d+\.\d+(\.\d+)?/?$']
 
 [[url_rewrites]]
@@ -37,7 +41,3 @@ replacement = 'https://docs.github.com/en/'
 [[url_rewrites]]
 pattern = '/en/(?:enterprise-cloud@latest|enterprise-server@[0-9.]+|free-pro-team@latest)/'
 replacement = '/en/'
-
-[[url_rewrites]]
-pattern = '^https://git-scm\.com/book/(?!en/)[a-z]{2}(?:-[A-Za-z]{2})?/v2/'
-replacement = 'https://git-scm.com/book/en/v2/'

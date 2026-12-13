@@ -3,8 +3,9 @@ import sys
 from datetime import date
 
 from lsa.config import load_topic
-from lsa.research import MODES, run_research
-from lsa.sources import freshness_label
+from lsa.report import write_sources_report
+from lsa.research import MODES, records_path, run_research
+from lsa.sources import SourceStore, freshness_label
 
 
 def cmd_research(args) -> int:
@@ -19,7 +20,11 @@ def cmd_research(args) -> int:
     if args.mode == "online":
         from lsa.search import Searcher
 
-        searcher = Searcher.from_env(topic.allowlist, url_rewrites=topic.url_rewrites)
+        searcher = Searcher.from_env(
+            topic.allowlist,
+            exclude_patterns=topic.exclude_url_patterns,
+            url_rewrites=topic.url_rewrites,
+        )
     result = run_research(topic, args.mode, fetcher=fetcher, llm=llm, searcher=searcher)
     today = date.today()
     print(
@@ -29,7 +34,7 @@ def cmd_research(args) -> int:
     for record in sorted(result.records, key=lambda r: r.url):
         print(
             f"  OK {freshness_label(record, today)} {record.source_type} "
-            f"points={len(record.key_points)} {record.url}"
+            f"rel={record.relevance} points={len(record.key_points)} {record.url}"
         )
     for url, reason in result.skipped:
         print(f"  SKIP {reason}: {url}")
@@ -40,6 +45,17 @@ def cmd_research(args) -> int:
     return 0
 
 
+def cmd_sources(args) -> int:
+    topic = load_topic(args.topic)
+    items = SourceStore(records_path(topic.id)).load()
+    if not items:
+        print(f"保存済みの出典記録がありません: {records_path(topic.id)}")
+        return 1
+    path = write_sources_report(topic, list(items.values()), date.today())
+    print(f"wrote {path} ({len(items)} sources)")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="lsa")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -47,6 +63,9 @@ def main(argv=None) -> int:
     research.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     research.add_argument("--mode", choices=MODES, default="online")
     research.set_defaults(func=cmd_research)
+    sources = sub.add_parser("sources", help="出典一覧(Markdown)の出力")
+    sources.add_argument("--topic", required=True, help="題材設定TOMLのパス")
+    sources.set_defaults(func=cmd_sources)
     args = parser.parse_args(argv)
     return args.func(args)
 

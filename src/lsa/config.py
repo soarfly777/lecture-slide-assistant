@@ -1,6 +1,6 @@
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -25,6 +25,7 @@ class TopicConfig:
     slide_count: int
     max_sources: int
     search_results_per_query: int
+    exclude_url_patterns: list[str] = field(default_factory=list)
 
 
 def _list_of_str(data: dict, key: str, required: bool = False) -> list[str]:
@@ -65,6 +66,9 @@ def load_topic(path) -> TopicConfig:
     patterns = _list_of_str(data, "archived_url_patterns")
     for pattern in patterns:
         _check_regex(pattern)
+    excludes = _list_of_str(data, "exclude_url_patterns")
+    for pattern in excludes:
+        _check_regex(pattern)
     return TopicConfig(
         id=topic_id,
         title=data["title"],
@@ -80,4 +84,5 @@ def load_topic(path) -> TopicConfig:
         slide_count=int(data.get("slide_count", 30)),
         max_sources=int(data.get("max_sources", 20)),
         search_results_per_query=int(data.get("search_results_per_query", 5)),
+        exclude_url_patterns=excludes,
     )

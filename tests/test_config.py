@@ -59,4 +59,12 @@ def test_repository_topics_are_valid():
     for path in paths:
         topic = load_topic(path)
         assert topic.id == path.stem
-        
+
+def test_exclude_url_patterns_default_and_parsed(tmp_path):
+    assert load_topic(write(tmp_path, VALID)).exclude_url_patterns == []
+    text = VALID.replace(
+        'queries = ["git branch"]',
+        'queries = ["git branch"]\nexclude_url_patterns = [\'/contributing/\']',
+    )
+    assert load_topic(write(tmp_path, text)).exclude_url_patterns == ["/contributing/"]
+          

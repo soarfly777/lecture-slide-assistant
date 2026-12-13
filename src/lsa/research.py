@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,7 +40,9 @@ def collect_urls(topic: TopicConfig, mode: str, searcher) -> list[str]:
         for query in topic.queries:
             for hit in searcher.search(query, max_results=topic.search_results_per_query):
                 urls.append(normalize_url(hit.url))
-    unique = list(dict.fromkeys(urls))
+    excluded = [re.compile(p) for p in topic.exclude_url_patterns]
+    kept = [u for u in urls if not any(p.search(u) for p in excluded)]
+    unique = list(dict.fromkeys(kept))
     return unique[: topic.max_sources]
 
 
@@ -91,8 +94,11 @@ def run_research(
                 topic_hint(topic),
                 archived_url_patterns=topic.archived_url_patterns,
             )
-        except ValueError:
-            result.skipped.append((url, "llm_invalid_output"))
+        except ValueError as exc:
+            result.skipped.append((url, f"llm_invalid_output: {exc}"))
+            continue
+        if record.is_archived_version:
+            result.skipped.append((url, "archived_version"))
             continue
         if record.relevance is not None and record.relevance < MIN_RELEVANCE:
             result.skipped.append((url, "low_relevance"))

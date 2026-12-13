@@ -7,11 +7,11 @@ slide_count = 30
 max_sources = 15
 search_results_per_query = 4
 
-allowlist = ["arxiv.org", "ai.google.dev", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
-primary_domains = ["arxiv.org", "ai.google.dev", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
+allowlist = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
+primary_domains = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
 seed_urls = [
-    "https://www.anthropic.com/engineering/building-effective-agents",
-    "https://ai.google.dev/gemini-api/docs/function-calling",
+    "https://www.anthropic.com/research/building-effective-agents",
+    "https://aistudio.google.com/docs/function-calling",
     "https://arxiv.org/abs/2210.03629",
 ]
 queries = [

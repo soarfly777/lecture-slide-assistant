@@ -217,7 +217,8 @@ def test_invalid_llm_output_is_skipped(tmp_path):
     result = run_research(
         make_topic(), "fallback", fetcher=fetcher, llm=llm, store=SourceStore(tmp_path / "s.jsonl")
     )
-    assert result.skipped == [(SEED, "llm_invalid_output")]
+    (skipped_url, reason), = result.skipped
+    assert skipped_url == SEED and reason.startswith("llm_invalid_output")
 
 def test_duplicate_final_url_is_skipped(tmp_path):
     llm, _ = make_llm(tmp_path)
@@ -256,4 +257,17 @@ def test_collect_urls_normalizes_and_dedupes():
     topic = make_topic(seed_urls=[SEED + "?ref=cms&x=1"], max_sources=10)
     urls = collect_urls(topic, "online", FakeSearcher([SEED + "?x=1", MERGE]))
     assert urls == [SEED + "?x=1", MERGE]
+
+def test_collect_urls_applies_exclude_patterns():
+    topic = make_topic(seed_urls=[SEED, MERGE], exclude_url_patterns=["git-merge"], max_sources=10)
+    assert collect_urls(topic, "fallback", None) == [SEED]
+
+
+def test_llm_flagged_archived_page_is_skipped_and_not_stored(tmp_path):
+    llm, _ = make_llm(tmp_path, dict(PAYLOAD, is_archived_version=True))
+    store = SourceStore(tmp_path / "s.jsonl")
+    fetcher = FakeFetcher(pages={SEED: make_page(SEED)})
+    result = run_research(make_topic(), "fallback", fetcher=fetcher, llm=llm, store=store)
+    assert result.skipped == [(SEED, "archived_version")]
+    assert store.load() == {}
     
