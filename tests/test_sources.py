@@ -15,6 +15,7 @@ from lsa.sources import (
     freshness_label,
     is_verbatim,
     record_id,
+    freshness_date,
 )
 
 PRIMARY = ["git-scm.com"]
@@ -219,3 +220,19 @@ def test_single_item_json_array_is_accepted(tmp_path):
     llm, _ = make_llm(tmp_path, [PAYLOAD])
     rec = build_record(make_page(), llm, PRIMARY, "Git")
     assert rec.key_points == PAYLOAD["key_points"]
+
+def test_freshness_date_uses_meta_modified_date():
+    today = date(2026, 12, 13)
+    record = make_record(
+        published_at="2024-12-19T00:00:00.000Z",
+        modified_at="2026-10-09T06:34:08.000Z",
+        modified_source="meta",
+    )
+    assert freshness_date(record) == date(2026, 10, 9)
+    assert freshness_label(record, today) == "ok"
+    other = make_record(
+        published_at="2024-12-19T00:00:00.000Z",
+        modified_at="2026-10-09T06:34:08.000Z",
+        modified_source=None,
+    )
+    assert freshness_label(other, today) == "stale"

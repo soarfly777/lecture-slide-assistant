@@ -169,16 +169,24 @@ def _parse_iso(value: str | None) -> date | None:
         return None
 
 
-def freshness_label(record: SourceRecord, today: date, max_age_days: int = 365) -> str:
-    if record.is_archived_version:
-        return "archived_version"
+def freshness_date(record: SourceRecord) -> date | None:
     candidates = [record.published_at, record.content_date]
     if record.modified_source == "meta":
         candidates.append(record.modified_at)
     dates = [d for d in (_parse_iso(c) for c in candidates) if d]
-    if not dates:
+    return max(dates) if dates else None
+
+
+parse_date = _parse_iso
+
+
+def freshness_label(record: SourceRecord, today: date, max_age_days: int = 365) -> str:
+    if record.is_archived_version:
+        return "archived_version"
+    basis = freshness_date(record)
+    if basis is None:
         return "unknown"
-    return "stale" if (today - max(dates)).days > max_age_days else "ok"
+    return "stale" if (today - basis).days > max_age_days else "ok"
 
 
 class SourceStore:

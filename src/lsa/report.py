@@ -3,22 +3,31 @@ from datetime import date
 from pathlib import Path
 
 from lsa.config import TopicConfig
-from lsa.sources import SourceRecord, freshness_label
+from lsa.sources import SourceRecord, freshness_date, freshness_label, parse_date
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = ROOT / "docs" / "results"
+MAX_AGE_DAYS = 365
 
 
 def _cell(value: str | None) -> str:
     return (value or "-").replace("|", "\\|").replace("\n", " ")
 
 
-def _notes(record: SourceRecord, label: str) -> str:
+def _day(value: str | None) -> str:
+    return value[:10] if value else "-"
+
+
+def _notes(record: SourceRecord, label: str, today: date) -> str:
     notes: list[str] = []
     if label == "unknown":
         notes.append("日付不明のため講師が確認")
     if label == "stale":
         notes.append("1年以上前の情報")
+    if label == "ok":
+        published = parse_date(record.published_at or record.content_date)
+        if published and (today - published).days > MAX_AGE_DAYS:
+            notes.append("公開は1年以上前(更新日メタで ok と判定。講師が確認)")
     notes.extend(record.injection_flags)
     return "、".join(notes) if notes else "-"
 
@@ -36,6 +45,7 @@ def render_sources_markdown(topic: TopicConfig, records: list[SourceRecord], tod
         "",
         f"- 出力日: {today.isoformat()}",
         "- 本ファイルは出典のメタデータと言い換えた要点のみを含み、情報源の本文は含まない",
+        "- 鮮度の判定: 公開日・内容の日付・更新日(metaのみ)のうち最も新しい日から365日以内なら ok、超えれば stale、日付がなければ unknown",
         "",
         "## 集計",
         "",
@@ -46,22 +56,27 @@ def render_sources_markdown(topic: TopicConfig, records: list[SourceRecord], tod
         "",
         "## 一覧",
         "",
-        "| ID | タイトル | URL | 種別 | 鮮度 | 内容の日付 | 取得日時 | 関連度 | 注意 |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| ID | タイトル | URL | 種別 | 鮮度 | 公開日 | 更新日 | 判定の基準日 | 取得日時(UTC) | 関連度 | 注意 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for record in items:
         label = labels[record.id]
         relevance = "-" if record.relevance is None else str(record.relevance)
+        published = record.published_at or record.content_date
+        modified = record.modified_at if record.modified_source == "meta" else None
+        basis = freshness_date(record)
         cells = [
             record.id,
             _cell(record.title),
             _cell(record.url),
             record.source_type,
             label,
-            _cell(record.content_date or record.published_at),
+            _day(published),
+            _day(modified),
+            basis.isoformat() if basis else "-",
             record.retrieved_at,
             relevance,
-            _cell(_notes(record, label)),
+            _cell(_notes(record, label, today)),
         ]
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "## 要点(言い換え)"]
@@ -81,3 +96,4 @@ def write_sources_report(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_sources_markdown(topic, records, today), encoding="utf-8")
     return path
+    
