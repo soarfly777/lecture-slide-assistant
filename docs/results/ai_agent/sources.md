@@ -2,6 +2,7 @@
 
 - 出力日: 2026-12-13
 - 本ファイルは出典のメタデータと言い換えた要点のみを含み、情報源の本文は含まない
+- 鮮度の判定: 公開日・内容の日付・更新日(metaのみ)のうち最も新しい日から365日以内なら ok、超えれば stale、日付がなければ unknown
 
 ## 集計
 
@@ -12,19 +13,19 @@
 
 ## 一覧
 
-| ID | タイトル | URL | 種別 | 鮮度 | 内容の日付 | 取得日時 | 関連度 | 注意 |
-|---|---|---|---|---|---|---|---|---|
-| S0ccb91dd | - | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | 2026-12-13T01:33:28+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
-| S02acda6d | - | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | 2026-12-13T01:33:31+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
-| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022/10/06 | 2026-12-13T00:29:46+00:00 | 5 | 1年以上前の情報 |
-| S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | unknown | - | 2026-12-13T01:09:59+00:00 | 5 | 日付不明のため講師が確認 |
-| S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | unknown | - | 2026-12-13T00:30:10+00:00 | 5 | 日付不明のため講師が確認 |
-| S27569f90 | Building Reliable Agents with Memory and Compaction | https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction | primary | unknown | - | 2026-12-13T00:30:04+00:00 | 5 | 日付不明のため講師が確認 |
-| Se3db65cd | Context Engineering for Personalization - State Management with Long-Term Memory Notes | https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization | primary | unknown | - | 2026-12-13T01:10:02+00:00 | 5 | 日付不明のため講師が確認 |
-| Se9560889 | What is the Model Context Protocol (MCP)? - Model Context Protocol | https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro | primary | unknown | - | 2026-12-13T01:33:36+00:00 | 3 | 日付不明のため講師が確認 |
-| S0072654d | A Practical Guide to Building AI Agents \| OpenAI | https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/ | primary | unknown | - | 2026-12-13T01:33:23+00:00 | 5 | 日付不明のため講師が確認 |
-| S9bc150ba | Introducing Structured Outputs in the API \| OpenAI | https://openai.com/index/introducing-structured-outputs-in-the-api/ | primary | stale | 2024-08-06 | 2026-12-13T00:53:11+00:00 | 5 | 1年以上前の情報 |
-| Sdeb334f0 | Building effective AI agents \ Anthropic | https://www.anthropic.com/research/building-effective-agents | primary | ok | 2024-12-19T00:00:00.000Z | 2026-12-13T00:30:16+00:00 | 5 | - |
+| ID | タイトル | URL | 種別 | 鮮度 | 公開日 | 更新日 | 判定の基準日 | 取得日時(UTC) | 関連度 | 注意 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S0ccb91dd | - | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | - | - | 2026-12-13T01:33:28+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
+| S02acda6d | - | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | - | - | 2026-12-13T01:33:31+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
+| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022/10/06 | - | 2022-10-06 | 2026-12-13T00:29:46+00:00 | 5 | 1年以上前の情報 |
+| S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | unknown | - | - | - | 2026-12-13T01:09:59+00:00 | 5 | 日付不明のため講師が確認 |
+| S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | unknown | - | - | - | 2026-12-13T00:30:10+00:00 | 5 | 日付不明のため講師が確認 |
+| S27569f90 | Building Reliable Agents with Memory and Compaction | https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction | primary | unknown | - | - | - | 2026-12-13T00:30:04+00:00 | 5 | 日付不明のため講師が確認 |
+| Se3db65cd | Context Engineering for Personalization - State Management with Long-Term Memory Notes | https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization | primary | unknown | - | - | - | 2026-12-13T01:10:02+00:00 | 5 | 日付不明のため講師が確認 |
+| Se9560889 | What is the Model Context Protocol (MCP)? - Model Context Protocol | https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro | primary | unknown | - | - | - | 2026-12-13T01:33:36+00:00 | 3 | 日付不明のため講師が確認 |
+| S0072654d | A Practical Guide to Building AI Agents \| OpenAI | https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/ | primary | unknown | - | - | - | 2026-12-13T01:33:23+00:00 | 5 | 日付不明のため講師が確認 |
+| S9bc150ba | Introducing Structured Outputs in the API \| OpenAI | https://openai.com/index/introducing-structured-outputs-in-the-api/ | primary | stale | 2024-08-06 | - | 2024-08-06 | 2026-12-13T00:53:11+00:00 | 5 | 1年以上前の情報 |
+| Sdeb334f0 | Building effective AI agents \ Anthropic | https://www.anthropic.com/research/building-effective-agents | primary | ok | 2024-12-19 | 2026-10-09 | 2026-10-09 | 2026-12-13T00:30:16+00:00 | 5 | 公開は1年以上前(更新日メタで ok と判定。講師が確認) |
 
 ## 要点(言い換え)
 
