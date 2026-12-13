@@ -24,7 +24,10 @@ def plan_usage() -> int:
 def main() -> None:
     load_dotenv()
     before = plan_usage()
-    searcher = Searcher.from_env(["git-scm.com", "docs.github.com"])
+    searcher = Searcher.from_env(
+        ["git-scm.com", "docs.github.com"],
+        exclude_patterns=[r"/docs/[^/]+/\d+\.\d+(\.\d+)?/?$"],
+    )
     tag = f"smoke-{int(time.time())}"
     for i in (1, 2):
         hits = searcher.search("git branch command official documentation", max_results=3, cache_tag=tag)

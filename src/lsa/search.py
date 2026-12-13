@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -83,25 +84,28 @@ class Searcher:
         guard: CreditGuard,
         cache_dir: Path = CACHE_DIR,
         now: Callable[[], str] | None = None,
+        exclude_patterns: list[str] | None = None,
     ) -> None:
         self.allowlist = list(allowlist)
         self.client = client
         self.guard = guard
         self.cache_dir = Path(cache_dir)
         self.now = now or (lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        self.exclude = [re.compile(p) for p in (exclude_patterns or [])]
 
     @classmethod
-    def from_env(cls, allowlist: list[str]) -> "Searcher":
+    def from_env(cls, allowlist: list[str], exclude_patterns: list[str] | None = None) -> "Searcher":
         load_dotenv()
         from tavily import TavilyClient
 
         client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
         limit = int(os.getenv("LSA_TAVILY_CREDITS") or "700")
-        return cls(allowlist, client, CreditGuard(limit, LEDGER_PATH))
-
+        return cls(allowlist, client, CreditGuard(limit, LEDGER_PATH), exclude_patterns=exclude_patterns)
+    
     def _key(self, query: str, depth: str, max_results: int, cache_tag: str) -> str:
         payload = json.dumps(
-            [query, depth, max_results, sorted(self.allowlist), cache_tag], ensure_ascii=False
+            [query, depth, max_results, sorted(self.allowlist), [p.pattern for p in self.exclude], cache_tag],
+            ensure_ascii=False,
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -124,6 +128,8 @@ class Searcher:
             url = item.get("url") or ""
             parsed = urlparse(url)
             if parsed.scheme != "https" or not host_allowed(parsed.hostname or "", self.allowlist):
+                continue
+            if any(p.search(url) for p in self.exclude):
                 continue
             hits.append(
                 SearchHit(

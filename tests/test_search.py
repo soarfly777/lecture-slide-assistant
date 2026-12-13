@@ -73,4 +73,26 @@ def test_invalid_depth_is_rejected(tmp_path):
     searcher, _, _ = make_searcher(tmp_path)
     with pytest.raises(ValueError):
         searcher.search("q", depth="deep")
-        
+
+class FakeVersionedClient:
+    def search(self, **kwargs):
+        return {
+            "results": [
+                {"title": "latest", "url": "https://git-scm.com/docs/git-branch", "content": "s", "score": 0.9},
+                {"title": "old", "url": "https://git-scm.com/docs/git-branch/2.36.0", "content": "s", "score": 0.8},
+                {"title": "old2", "url": "https://git-scm.com/docs/user-manual/2.1.4", "content": "s", "score": 0.7},
+            ]
+        }
+
+def test_exclude_patterns_drop_archived_version_urls(tmp_path):
+    guard = CreditGuard(10, tmp_path / "ledger.jsonl")
+    searcher = Searcher(
+        ["git-scm.com"],
+        FakeVersionedClient(),
+        guard,
+        cache_dir=tmp_path / "cache",
+        now=lambda: "2026-12-13T00:00:00+00:00",
+        exclude_patterns=[r"/docs/[^/]+/\d+\.\d+(\.\d+)?/?$"],
+    )
+    hits = searcher.search("git branch")
+    assert [h.url for h in hits] == ["https://git-scm.com/docs/git-branch"]
