@@ -96,3 +96,21 @@ def test_exclude_patterns_drop_archived_version_urls(tmp_path):
     )
     hits = searcher.search("git branch")
     assert [h.url for h in hits] == ["https://git-scm.com/docs/git-branch"]
+
+def test_url_rewrites_canonicalize_and_dedupe(tmp_path):
+    guard = CreditGuard(10, tmp_path / "ledger.jsonl")
+    searcher = Searcher(
+        ["git-scm.com"],
+        FakeVersionedClient(),
+        guard,
+        cache_dir=tmp_path / "cache",
+        now=lambda: "2026-12-13T00:00:00+00:00",
+        url_rewrites=[(r"/docs/([^/]+)/\d+\.\d+(?:\.\d+)?/?$", r"/docs/\1")],
+    )
+    hits = searcher.search("git branch")
+    assert [h.url for h in hits] == [
+        "https://git-scm.com/docs/git-branch",
+        "https://git-scm.com/docs/user-manual",
+    ]
+    assert [h.snippet for h in hits] == ["s", ""]
+    

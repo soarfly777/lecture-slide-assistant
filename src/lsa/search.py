@@ -85,6 +85,7 @@ class Searcher:
         cache_dir: Path = CACHE_DIR,
         now: Callable[[], str] | None = None,
         exclude_patterns: list[str] | None = None,
+        url_rewrites: list[tuple[str, str]] | None = None,
     ) -> None:
         self.allowlist = list(allowlist)
         self.client = client
@@ -92,23 +93,43 @@ class Searcher:
         self.cache_dir = Path(cache_dir)
         self.now = now or (lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
         self.exclude = [re.compile(p) for p in (exclude_patterns or [])]
+        self.rewrites = [(re.compile(p), r) for p, r in (url_rewrites or [])]
 
     @classmethod
-    def from_env(cls, allowlist: list[str], exclude_patterns: list[str] | None = None) -> "Searcher":
+    def from_env(
+        cls,
+        allowlist: list[str],
+        exclude_patterns: list[str] | None = None,
+        url_rewrites: list[tuple[str, str]] | None = None,
+    ) -> "Searcher":
         load_dotenv()
         from tavily import TavilyClient
 
         client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
         limit = int(os.getenv("LSA_TAVILY_CREDITS") or "700")
-        return cls(allowlist, client, CreditGuard(limit, LEDGER_PATH), exclude_patterns=exclude_patterns)
-    
+        return cls(
+            allowlist,
+            client,
+            CreditGuard(limit, LEDGER_PATH),
+            exclude_patterns=exclude_patterns,
+            url_rewrites=url_rewrites,
+        )
+        
     def _key(self, query: str, depth: str, max_results: int, cache_tag: str) -> str:
         payload = json.dumps(
-            [query, depth, max_results, sorted(self.allowlist), [p.pattern for p in self.exclude], cache_tag],
+            [
+                query,
+                depth,
+                max_results,
+                sorted(self.allowlist),
+                [p.pattern for p in self.exclude],
+                [[p.pattern, r] for p, r in self.rewrites],
+                cache_tag,
+            ],
             ensure_ascii=False,
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
+    
     def _read_cache(self, key: str) -> list[SearchHit] | None:
         path = self.cache_dir / f"{key}.json"
         if not path.exists():
@@ -122,27 +143,38 @@ class Searcher:
         tmp.write_text(json.dumps([asdict(h) for h in hits], ensure_ascii=False), encoding="utf-8")
         tmp.replace(path)
 
+    def _rewrite(self, url: str) -> str:
+        for pattern, replacement in self.rewrites:
+            url = pattern.sub(replacement, url)
+        return url
+    
     def _to_hits(self, query: str, response: dict) -> list[SearchHit]:
         hits: list[SearchHit] = []
+        seen: set[str] = set()
         for item in response.get("results", []):
-            url = item.get("url") or ""
+            original = item.get("url") or ""
+            url = self._rewrite(original)
             parsed = urlparse(url)
             if parsed.scheme != "https" or not host_allowed(parsed.hostname or "", self.allowlist):
                 continue
             if any(p.search(url) for p in self.exclude):
                 continue
+            if url in seen:
+                continue
+            seen.add(url)
+            rewritten = url != original
             hits.append(
                 SearchHit(
                     title=item.get("title") or "",
                     url=url,
-                    snippet=item.get("content") or "",
+                    snippet="" if rewritten else (item.get("content") or ""),
                     score=item.get("score"),
                     query=query,
                     retrieved_at=self.now(),
                 )
             )
         return hits
-
+    
     def search(
         self,
         query: str,
