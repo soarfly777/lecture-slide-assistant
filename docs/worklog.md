@@ -1,5 +1,5 @@
 # PJT05 作業ログ(講義資料作成支援ツール)
-最終更新: 2026-12-13 09:56
+最終更新: 2026-12-13 10:13
 
 ## 1. 基本情報
 - 案件: AIE2026 最終課題 PJT05(発注書 第1.0版 2026-11-23)。個人で取り組む
@@ -21,16 +21,17 @@
 - 削減優先順位(遅延時): O-3 → O-1 → O-2(必須・R-1・R-2・O-4は維持)
 - LLM: Gemini(差し替え可能な抽象層)。モデルは gemini-3.1-flash-lite(3.5 Flash Liteは別課題で使用中)
 - 価格(2026-12-12確認): 3.1 Flash-Lite 入力 0.25 / 出力 1.50 USD per 1M tokens(出力は思考トークン含む)
-- 費用実績: 出典1ページの要約あたり約0.002〜0.004 USD。累計 0.073988 USD(12/13 09:56、2題材の調査を2回実行後)
+- 費用実績: 出典1ページの要約あたり約0.002〜0.004 USD。累計 0.082106 USD(12/13 10:13)
 - Gemini課金: 案A(PJT05専用プロジェクト pjt05-lsa で課金有効化。12/12対応済・詳細未報告)
   - 予算の4層: ①コード予算ガード(LSA_BUDGET_USD=3、80%で停止) ②AI Studio月次支出上限 4USD
     ③Cloud Billing spend cap型予算 3USD(50/80/100%通知) ④プリペイド残高 5USD(自動チャージはオフ)
   - 別課題のプロジェクトは同じ課金アカウントにリンクしない
 - 検索: 公式ドキュメント直接取得(基盤)+Tavily(補助、月1,000クレジット、basic=1/advanced=2)。
   コード上限 LSA_TAVILY_CREDITS=700/月、同一検索はキャッシュ、結果は許可ドメインのHTTPSのみ。Playwright/Computer Useは使わない
-  - Tavilyは版付きURL・他言語URL・関連の薄いページを返す → url_rewrites(最新版URL、docs.githubの英語版・標準版)と exclude_url_patterns で整理
-  - git-scm.com/book は章名が言語ごとに違うので、英語版への書き換えはせず、他言語は除外する(書き換えは404になった)
-  - Tavilyのplan_usageは反映に数十分〜1時間かかる。ローカル台帳を正とし、後で /usage と突合する
+  - 検索結果は実行・設定ごとに変わる → 欠かせない出典は seed_urls(起点URL)に入れて決定的にする。検索は補助
+  - Tavilyは版付きURL・他言語URL・関連の薄いページを返す → url_rewrites と exclude_url_patterns で整理
+  - git-scm.com/book は章名が言語ごとに違うので、書き換えず他言語は除外する
+  - Tavilyのplan_usageは反映に数十分〜1時間かかる。ローカル台帳を正とし、後で /usage と突合する(台帳 18/700)
 - 回答一覧(2026-11-30更新)の要点:
   - 一般向けに契約できる有償サービスは、自己負担・自作コード制御なら可。費用と依存度も評価対象。必要性を示す。READMEに利用条件を記載
   - AI/ツール利用を制限するサイトの制限を迂回するツールは不可。判断が難しければComputer Useは使わない
@@ -39,13 +40,15 @@
 - 題材設定: configs/topics/<題材ID>.toml(allowlist, primary_domains, seed_urls, queries, url_rewrites, exclude_url_patterns, archived_url_patterns, reference_files, slide_count, max_sources)
   題材は git_github と ai_agent。ファイル名=id。CLI: lsa research --topic <toml> --mode <online|fallback|replay> / lsa sources --topic <toml>(pip install -e . 済)
 - 調査パイプライン(research.py): URL正規化 → URL除外パターン → 取得 → 最終URLで重複除去 → 旧版除外(ルール) → 短すぎる本文除外 →
-  LLMで要約・関連度(0〜5)・旧版判定 → LLMが旧版と判定したら除外 → 関連度3未満は除外 → 記録を保存
+  LLMで要約・関連度(0〜5)・旧版判定(不正な出力は温度を上げて1回再試行) → LLMが旧版と判定したら除外 → 関連度3未満は除外 → 記録を保存
 - 出典記録の保存先: data/records/<題材ID>/sources.jsonl(コミットする。メタデータと言い換えた要点のみ)
 - 出典一覧: docs/results/<題材ID>/sources.md(lsa sources で生成、コミットする。集計: 出典数・一次情報の割合・鮮度の内訳・指示らしい文面の検出数)
-- スキップ理由: robots_disallowed / domain_not_allowed(リダイレクト先を「->」で併記) / http_xxx / bad_content_type /
+- スキップ理由: robots_disallowed / domain_not_allowed(リダイレクト先を「->」で併記) / http_xxx / bad_content_type / too_large /
   archived_version / duplicate_final_url / empty_text / llm_invalid_output(エラー文を併記) / low_relevance
-- 取得できる型: text/html, application/xhtml+xml, text/plain, text/markdown。PDFは未対応(arXivはabstract/htmlページ、OpenAIのPDFガイドはスキップ)
-- ドメイン: Geminiのドキュメントは aistudio.google.com/docs/ に移転(ai.google.dev はリダイレクト)。両方を許可
+- 取得できる型: text/html, application/xhtml+xml, text/plain, text/markdown。PDFは未対応(PDFのURLは題材設定で除外。参考資料PDFはPhase 3で pypdf を導入)
+- JavaScriptで本文を作るページ(aistudio.google.com/docs/…)は本文が空(empty_text)。Geminiのドキュメントは ai.google.dev/gemini-api/docs/<name>.md.txt(整形済みMarkdown)を使い、
+  aistudio.google.com/docs/<name> と版なしのai.google.devページは .md.txt に書き換える(url_rewrites)
+- 公式でない情報源(フォーラムなど)は除外: community.openai.com
 - 評価: 参考資料由来の主張+誤り注入、別モデルでラベル、LLM-as-a-Judge(人手なし)。ベースライン=単純な一括生成
 - 目標水準(暫定。Phase 3で見直し): 誤り検出の再現率80%以上・誤検出率20%以下 / 事実主張の出典付与95%以上・一次情報70%以上 /
   自動修正後のはみ出し・重なり0件・テンプレ準拠100%・枚数30±3 / ベースライン比の勝率70%以上 /
@@ -56,15 +59,16 @@
   - 要点はLLMで日本語に言い換え、原文30字以上の一致は破棄(M-8)。本文は保存せずSHA-256のみ。JSONLはID順で保存
   - 旧版判定は3層: ①URLパターン(題材設定) ②本文の「Version x.y.z ▾ … last updated in」見出し ③LLMの判定。どれかが真なら除外
   - content_date: LLMが抽出した日付を、その文字列が本文に実在する場合のみ採用(git-branch=2026-09-28、git-commit=2026-06-29、git-clone=2026-04-20を確認)
+  - 日付は YYYY-MM-DD と YYYY/MM/DD を読める(arXivのメタ形式に対応)
   - 要約に渡す本文は30,000字で切る → 長いページ(例: user-manual)は後半が要点に入らない。Phase 3で節単位の証拠管理を設計する
 - 鮮度ラベル: archived_version / stale(1年超) / ok / unknown。日付は published_at・content_date・modified_at(meta由来のみ)。HTTPのLast-Modifiedは使わない
   - docs.github.com は日付メタ・本文日付が無く unknown。出典一覧の「注意」に「日付不明のため講師が確認」と出す
-  - openai.com の2024年の発表記事は stale。保存するが「1年以上前の情報」と注意を付ける
 - replayの限界: 保存記録は要点(言い換え)のみのため、ファクトチェックの証拠は要点に限られる。M-6の「保存記録からも再生成」はこの範囲で満たす
 - 外部Webの文章は「データ」として扱い、含まれる指示に従わない(safety.py: 隔離タグ、不可視文字除去、指示らしい文面の検出ログ)
-- LLMクライアント: 呼び出し前に予算ガード確認、既定12 RPM、429/5xxは指数バックオフで最大4回、応答はdata/cache/llmにキャッシュ(cache_tagで回避可)
+  - 実例: ai.google.dev の .md.txt は冒頭に「AI Agent Context」(AIエージェント向けの案内)を含む → 検出パターン agent_directed_text でログに残し、指示には従わない
 - 取得処理(fetch.py): HTTPSのみ、許可ドメインのみ、プライベートIP拒否、robots.txt確認(取得不能は拒否、404は制限なし)、
   リダイレクトは1段ずつ再確認(最大3回)、同一ホスト1秒間隔、2MBまで、UAにリポジトリURL
+- LLMクライアント: 呼び出し前に予算ガード確認、既定12 RPM、429/5xxは指数バックオフで最大4回、応答はdata/cache/llmにキャッシュ(cache_tagで回避可)
 - モジュール構成: src/lsa/ 直下に llm.py / budget.py / safety.py / fetch.py / search.py / sources.py / config.py / research.py / report.py / cli.py
 - .env 必須項目: GEMINI_API_KEY, TAVILY_API_KEY, LSA_MATERIALS_DIR, LSA_SOFFICE_PATH, LSA_BUDGET_USD, LSA_BUDGET_STOP_RATIO, LSA_LLM_RPM, LSA_TAVILY_CREDITS
 - 設計書: docs/design.md(コミット済の草案。12/16までに確定)
@@ -75,7 +79,7 @@
 |---|---|---|---|
 | M-1 | 調査→構成→本文→ファクトチェック→pptx生成を一連で実行 | P2-P4 | 調査は実装・実行済(2-6)。構成以降は未 |
 | M-2 | 2題材(Git/GitHub、AIエージェント)を同じ仕組みで | P2-P4 | 題材設定TOMLで2題材を同じ調査パイプラインで実行済 |
-| M-3 | 一次情報優先の調査と出典記録(URL/タイトル/取得日時)、出典一覧の出力 | P2 | 実装済。出典一覧コマンド(lsa sources)の実行結果待ち |
+| M-3 | 一次情報優先の調査と出典記録(URL/タイトル/取得日時)、出典一覧の出力 | P2 | 実装済。git_github は11件で安定、ai_agent は起点URLを見直し中 |
 | M-4 | 主張抽出→支持/不支持/確認不能の判定、確認要箇所の一覧 | P3 | 未(設計済) |
 | M-5 | テンプレのレイアウトで、編集可能要素のpptx(約30枚/題材) | P4 | 未(解析済) |
 | M-6 | READMEの手順で再生成、保存記録からも再生成(replay/fallback) | P2-P7 | replay/fallback実装・実行済。README・Codespaces検証は未 |
@@ -90,6 +94,7 @@
 | O-1 / O-3 | 部分更新 / コマンド実行検証 | P6(余力) | 未 |
 | 提出 | 説明資料: 課題の捉え方、設計、全ページ画像(2題材)・修正前後、目標と結果、リスク対処、課題と改善案 | P7 | 未 |
 | 評価観点 | CI/CDの導入、プロジェクトマネジメント、評価データ・モデルの選定理由 | 全期間 | CI稼働中 |
+| 8章 | 外部情報の取り込みリスクへの配慮(指示に従わない) | P2-P3 | 隔離・検出ログを実装。Phase 3で、プロンプトインジェクション入りの入力でのテストを追加 |
 
 ## 4. フェーズ計画と進捗(前倒し案 v2)
 - [x] P0 環境・リポジトリ(12/12完了)
@@ -97,20 +102,24 @@
   - [x] 1-1 無料枠の上限記録 / 1-2 テンプレ解析 / 1-4a design.mdコミット / 1-5 CI導入 / 1-6 課金設定 / 1-7 予算ガード / 1-8 回答一覧の反映 / 1-9 価格転記
   - [ ] 1-3 目標水準(暫定採用。Phase 3で見直し)
   - [ ] 1-4b 設計書の確定(ラベル付けモデル案への合意。異論なければ12/16に確定。長いページの節単位の証拠管理も反映)
-- [ ] P2 調査・出典記録・フォールバック(12/12〜12/31)
-  - [x] 2-1 llm.py / 2-2 safety.py / 2-3 fetch.py / 2-4 search.py / 2-5 sources.py
-  - [x] 2-6 config・題材設定TOML・research・cli・pyproject(コミット済 2fc0687/f37e01a/509f1ca/2f67be7)
-  - [x] 2-6b URL正規化・重複除去・関連度フィルタ・リダイレクト先表示(pytest 72件成功、コミット済 2d4804b/806b318/f8829b9)
-  - [ ] 2-6c URL除外パターン・LLM旧版判定のスキップ・aistudio.google.com許可・LLMエラー文の表示(実装指示済・期待テスト 79件)
-  - [ ] 2-7 出典一覧の出力コマンド lsa sources と docs/results のコミット(実装指示済)
-  - [ ] 2-8 Tavily /usage と台帳の突合(台帳 12 → 再実行後 18前後の見込み)
-  - [ ] 2-9 arxiv.org/html/2609.11060v1 の llm_invalid_output の原因確認(エラー文待ち)
-- [ ] P3 構成・本文・ファクトチェック・評価セット(1/1〜1/14)(長いページの節分割、参考資料PDFの読み込み(pypdf導入)、評価セット作成)
+- [ ] P2 調査・出典記録・フォールバック(12/12〜12/16。12/31から前倒し)
+  - [x] 2-1〜2-5 llm / safety / fetch / search / sources
+  - [x] 2-6 config・題材設定TOML・research・cli・pyproject
+  - [x] 2-6b URL正規化・重複除去・関連度フィルタ(コミット済 2d4804b/806b318/f8829b9)
+  - [x] 2-6c URL除外・LLM旧版スキップ・aistudio許可・出典一覧コマンド lsa sources(pytest 79件、コミット済 3a378a1/37277e3/5e22c49/4d5928c)
+  - [ ] 2-6d ai_agent の出典の安定化(.md.txt、MCP、除外パターン、LLM出力の再試行、スラッシュ日付、agent向け文面の検出)(実装指示済・期待テスト 83件)
+  - [ ] 2-7 出典一覧(docs/results/*/sources.md)の中身の確認(集計の読みやすさ)
+  - [ ] 2-8 Tavily /usage と台帳の突合(台帳 18/700)
+- [ ] P3 構成・本文・ファクトチェック・評価セット(12/17〜1/14に前倒し可)
+  - 3-1 参考資料PDFの読み込み(pypdf導入、リポジトリ外から、章・ページの単位で保持)
+  - 3-2 長いページの節単位の分割と証拠管理
+  - 3-3 構成案(約30枚)の生成 → 3-4 スライド仕様(JSON、主張ごとの出典ID) → 3-5 ファクトチェック → 3-6 書き直し
+  - 3-7 評価セット(主張抽出+誤り注入)と評価指標の実装
 - [ ] P4 pptx生成・講師ノート・図表(1/15〜1/28)
 - [ ] P5 R-1見た目検査・R-2講師レポート(1/29〜2/2)
 - [ ] P6 評価実験・余力でO-1,O-3(2/3〜2/9)
 - [ ] P7 README・説明資料・再生成テスト(Codespaces)・提出前チェック(2/10〜2/15)
-- 予備: 2/16〜2/22。年末年始は稼働が落ちる可能性があるためP2の終盤で調整
+- 予備: 2/16〜2/22。年末年始は稼働が落ちる可能性があるためP3の終盤で調整
 
 ## 5. テンプレート解析メモ(値はコミットしない)
 - 16:9 / レイアウト6種 / サンプル9枚 / 全スライドにノートあり(O-4で利用可)
@@ -121,11 +130,13 @@
 ## 6. 実Web調査メモ(12/13)
 - git-scm.com/docs/<cmd>(最新版): 見出しは「Latest version ▾ <cmd> last updated in x.y.z」。本文のリリース日一覧からページ固有の最終更新日が取れる。Last-Modifiedはビルド日時
 - 旧版ページ(/docs/<name>/<version>): 見出しは「Version x.y.z ▾ …」。最新版にある --forked / --delete-merged / --omit-empty が無い(古い仕様)
-- docs.github.com: 起点URLがリダイレクトされる(pull-requests/reference/...)。日付メタなし。about-git は基本コマンドと共有リポジトリ/フォーク&プルの2つの協業モデルを説明
+- docs.github.com: 起点URLがリダイレクトされる(pull-requests/reference/...)。日付メタなし。about-git は基本コマンドと2つの協業モデル(共有リポジトリ、フォーク&プル)、forks は fork とブランチの違い・公開範囲を説明
 - docs.github.com/en/enterprise-cloud@latest/contributing/...: GitHub Docs自身の貢献手順(リポジトリ固有の運用ルールを含む)。教材の出典には不適 → /contributing/ を除外
 - anthropic.com/engineering/building-effective-agents は /research/ へリダイレクト。docs.anthropic.com はrobots.txtで拒否
-- ai.google.dev/gemini-api/docs/... は aistudio.google.com/docs/... へリダイレクト
-- openai.com のURLに ref / silentLogin パラメータが付くことがある。2024年の発表記事は stale
+- ai.google.dev/gemini-api/docs/... は aistudio.google.com/docs/... へリダイレクト(JSで本文を作るため取得不可)。<name>.md.txt は整形済みMarkdownを返す。冒頭に「AI Agent Context」(AIエージェント向け案内)
+- ai.google.dev のサンプルは新しいAPI(client.interactions.create)と新モデル名を使用(モデル名・APIが短期間で変わる実例)
+- modelcontextprotocol.io: 「Version 2026-07-28 (latest)」と版が明示される
+- openai.com のURLに ref / silentLogin パラメータが付くことがある。2024年の発表記事は stale。community.openai.com はフォーラム(非公式)
 - user-manual は章立てが多く非常に長い(30,000字で切ると後半が漏れる)
 
 ## 7. コミット履歴(push済)
@@ -135,23 +146,25 @@ ed68e2e 価格表・予算設定 / 96f4290 CI / a807451 詳細テンプレ解析
 9507fd3 worklog / 7ffd3fa llm.py / ba3be41 llm_smoke・RPM設定 / 8bfee81 予算ガードのエラーメッセージ / d4084c6 worklog /
 (safety・fetch・search・sources・修正パッチのコミット群 〜56fd54d) /
 2fc0687 題材設定・config / f37e01a 調査パイプライン・CLI / 509f1ca 初回の出典記録 / 2f67be7 worklog /
-2d4804b URL正規化・関連度フィルタ等 / 806b318 出典記録の再生成 / f8829b9 worklog
-テスト: pytest 72件成功(12/13 09:56)
-未コミット: 2-6c のパッチ一式、lsa sources の出力、data/records の再生成、worklog
+2d4804b URL正規化・関連度フィルタ等 / 806b318 出典記録の再生成 / f8829b9 worklog /
+3a378a1 URL除外・LLM旧版スキップ・aistudio許可 / 37277e3 出典一覧コマンド / 5e22c49 出典記録・出典一覧 / 4d5928c worklog
+テスト: pytest 79件成功(12/13 10:13)
+未コミット: 2-6d のパッチ一式、ai_agent の記録・出典一覧の再生成、worklog
 
 ## 8. 無料枠・費用メモ
 - Gemini(3.1 Flash Lite、無料枠時): 15 RPM / 250K TPM / 500 RPD。現在は課金有効のプロジェクトで運用(上限は画面で再確認)
-- Tavily: Researcher、月1,000クレジット(開発・評価で700程度を目安)。ローカル台帳 12/700(12/13 09:56)
+- Tavily: Researcher、月1,000クレジット(開発・評価で700程度を目安)。ローカル台帳 18/700(12/13 10:13)
 - 1回の実行: LLM 150リクエスト以内、見積もり約70
 
 ## 9. 未解決・確認事項
 - 課金設定の詳細(Tier表示、spend cap型予算の可否、プリペイド入金額)は報告なし。作業ログ上は「対応済」
-- 2-6c の実行結果(ai_agent の aistudio.google.com 取得可否、arxiv html の llm_invalid_output のエラー文、git_github の件数)
-- 出典一覧(docs/results/*/sources.md)の中身の確認(一覧と集計が読めるか)
+- 2-6d の実行結果(.md.txt の取得可否・Content-Type、structured-output.md.txt の存在、agent_directed_text の検出、ai_agent の件数)
+- 出典一覧(docs/results/*/sources.md)の中身の確認(集計・注意の列)
 - Tavily /usage の再確認(台帳と突合)
 - ラベル付けに使う別モデルの選定(同一プロバイダの別モデル+誤り注入ラベル案への合意) / 目標水準の根拠調査
-- PDF(論文・公式ガイド)の取得方針: 今回はHTML・テキスト・Markdownのみ。参考資料PDFの読み込みはPhase 3で pypdf を導入
-- 関連度の閾値(3)の妥当性: relevance を出力に表示するので、実行結果を見て調整(必要なら4へ)
+- PDF(論文・公式ガイド)の取得: 参考資料PDFはPhase 3で pypdf を導入。Web上のPDFは当面除外(HTML版・abstractを使う)
+- 巨大ページ(too_large: developers.openai.com/api/docs/...)の扱い: 当面スキップ
+- 関連度の閾値(3)の妥当性: git-scm の command 参照が rel=3(境界)。Phase 3で、使う出典を関連度4以上に絞る方針を検討
 - Python 3.14採用の影響: READMEに明記、Codespacesで再生成テスト
 - 週稼働の実態 / テンプレ正式版との差異 / 回答一覧の再確認(各Phase冒頭)
 
@@ -160,5 +173,5 @@ ed68e2e 価格表・予算設定 / 96f4290 CI / a807451 詳細テンプレ解析
 - 12/12 テンプレ解析、2ファイル再確認、Gemini無料枠のオプトアウト懸念→案A決定、CI・予算ガード・llm.py完成
 - 12/13 safety・fetch・search・sourcesを実装(2-2〜2-5)。実Webで誤検出・旧版混入・LLMの旧版誤判定を発見し対応
 - 12/13 2-6(題材設定・調査パイプライン・CLI)完了。2題材で online/replay/fallback を実行
-- 12/13 2-6b(URL正規化・重複除去・関連度フィルタ)完了(pytest 72件)。実行で、book他言語の404、GitHub Docs貢献ガイドの混入、aistudio移転、LLM旧版判定の漏れを発見
-- 12/13 2-6c(URL除外・LLM旧版スキップ・aistudio許可)と 2-7(出典一覧コマンド)の実装指示
+- 12/13 2-6b〜2-6c: URL正規化・関連度フィルタ・URL除外・出典一覧コマンドを実装(pytest 79件)。git_github は11件で安定
+- 12/13 ai_agent で、aistudioのJSページ(本文空)・フォーラム・PDF・LLM出力不正を発見。.md.txt への切替、起点URLの固定、再試行を実装指示(2-6d)
