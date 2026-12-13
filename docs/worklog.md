@@ -1,5 +1,5 @@
 # PJT05 作業ログ(講義資料作成支援ツール)
-最終更新: 2026-12-13 10:56
+最終更新: 2026-12-13 11:09
 
 ## 1. 基本情報
 - 案件: AIE2026 最終課題 PJT05(発注書 第1.0版 2026-11-23)。個人で取り組む
@@ -30,6 +30,7 @@
   - 予算の4層: ①コード予算ガード(LSA_BUDGET_USD=3、80%で停止) ②AI Studio月次支出上限 4USD
     ③Cloud Billing spend cap型予算 3USD(50/80/100%通知) ④プリペイド残高 5USD(自動チャージはオフ)
   - 別課題のプロジェクトは同じ課金アカウントにリンクしない
+- 利用量の台帳: 既定 output/usage_ledger.jsonl。LSA_LEDGER_PATH で変更可(空なら既定。budget.py)
 - 検索: 公式ドキュメント直接取得(基盤)+Tavily(補助、月1,000クレジット、basic=1/advanced=2)。
   コード上限 LSA_TAVILY_CREDITS=700/月、同一検索はキャッシュ、結果は許可ドメインのHTTPSのみ。Playwright/Computer Useは使わない
   - 検索結果は実行・設定ごとに変わる → 欠かせない出典は seed_urls(起点URL)に入れて決定的にする。検索は補助
@@ -48,7 +49,8 @@
 - 調査パイプライン(research.py): URL正規化 → URL除外パターン → 取得 → 最終URLで重複除去 → 旧版除外(ルール) → 短すぎる本文除外 →
   LLMで要約・関連度(0〜5)・旧版判定(不正な出力は温度を上げて1回再試行) → LLMが旧版と判定したら除外 → 関連度3未満は除外 → 記録を保存
 - 出典記録の保存先: data/records/<題材ID>/sources.jsonl(コミットする。メタデータと言い換えた要点のみ)
-- 出典一覧: docs/results/<題材ID>/sources.md(lsa sources で生成、コミットする。集計: 出典数・一次情報の割合・鮮度の内訳・指示らしい文面の検出数)
+- 出典一覧: docs/results/<題材ID>/sources.md(lsa sources で生成、コミットする。集計: 出典数・一次情報の割合・鮮度の内訳・指示らしい文面の検出数。
+  一覧の列: ID / タイトル / URL / 種別 / 鮮度 / 公開日 / 更新日 / 判定の基準日 / 取得日時(UTC) / 関連度 / 注意)
 - スキップ理由: robots_disallowed / domain_not_allowed(リダイレクト先を「->」で併記) / http_xxx / bad_content_type / too_large /
   archived_version / duplicate_final_url / empty_text / llm_invalid_output(エラー文を併記) / low_relevance
 - 取得できる型: text/html, application/xhtml+xml, text/plain, text/markdown。PDFは未対応(PDFのURLは題材設定で除外。参考資料PDFはPhase 3で pypdf を導入)
@@ -66,12 +68,14 @@
   - 要点はLLMで日本語に言い換え、原文30字以上の一致は破棄(M-8)。本文は保存せずSHA-256のみ。JSONLはID順で保存
   - 旧版判定は3層: ①URLパターン(題材設定) ②本文の「Version x.y.z ▾ … last updated in」見出し ③LLMの判定。どれかが真なら除外
   - content_date: LLMが抽出した日付を、その文字列が本文に実在する場合のみ採用(ISO_DATE は YYYY-MM-DD の厳密一致)
-  - 公開日・更新日の読み取り(_ISO / _parse_iso)は YYYY-MM-DD と YYYY/MM/DD に対応(arXivのメタ形式)
+  - 公開日・更新日の読み取り(_ISO / _parse_iso、別名 parse_date)は YYYY-MM-DD と YYYY/MM/DD に対応(arXivのメタ形式)
   - 要約に渡す本文は30,000字で切る → 長いページ(例: user-manual)は後半が要点に入らない。Phase 3で節単位の証拠管理を設計する
 - 鮮度ラベル: archived_version / stale(1年超) / ok / unknown。HTTPのLast-Modifiedは使わない
+  - 判定の基準日 = 公開日・内容の日付・更新日(modified_source が meta のときだけ)のうち最も新しい日(freshness_date)。365日超で stale
+  - 更新日メタは、サイトの再公開・改装でも更新される可能性がある。公開が1年以上前で更新日メタにより ok になった出典は、出典一覧の注意に出して講師が確認する
+    (例: Anthropic building-effective-agents は公開 2024-12-19、更新日 2026-10-09 → ok)
   - docs.github.com / ai.google.dev(.md) / developers.openai.com / arXiv html は日付が取れず unknown。出典一覧の「注意」に「日付不明のため講師が確認」と出す
   - arXiv abs は提出日から判定(ReActは2022年なので stale)
-  - 要確認: 出典一覧の「内容の日付」の列と、鮮度の判定に使う日付が一致しない(Anthropicが2024-12-19なのに ok)。modified_at を使っている可能性
 - replayの限界: 保存記録は要点(言い換え)のみのため、ファクトチェックの証拠は要点に限られる。M-6の「保存記録からも再生成」はこの範囲で満たす
 - 外部Webの文章は「データ」として扱い、含まれる指示に従わない(safety.py: 隔離タグ、不可視文字除去、指示らしい文面の検出ログ)
   - 実例: Geminiのドキュメントは冒頭に「AI Agent Context」(AIエージェント向けの案内)を含む → 検出パターン agent_directed_text でログに残し、指示には従わない(出典一覧の注意に出ることを確認済)
@@ -80,10 +84,10 @@
 - LLMクライアント: 呼び出し前に予算ガード確認、既定12 RPM、429/5xxは指数バックオフで最大4回、応答はdata/cache/llmにキャッシュ(cache_tagで回避可)
 - モジュール構成: src/lsa/ 直下に llm.py / budget.py / safety.py / fetch.py / search.py / sources.py / config.py / research.py / report.py / cli.py
   開発用: ping.py / llm_smoke.py / fetch_smoke.py / search_smoke.py / sources_smoke.py / analyze_template.py / analyze_template_detail.py(後で scripts/ へ移すか、READMEで開発用と明記)
-- 整合性テスト(tests/test_consistency.py、12件): 題材設定、保存済み記録、出典一覧と記録の一致、.env.example、依存関係、requirements.txt、lsa起動先、追跡ファイル、CIのpytest
-- 追跡ファイル(42件、12/13): .env.example, .github/workflows/ci.yml, .gitignore, LICENSE, README.md, configs/(pricing.json、topics 2件), data/records/(2題材), docs/(design.md, results 2題材, worklog.md),
-  pyproject.toml, pytest.ini, requirements.txt, src/lsa/(19ファイル), tests/(10ファイル)。配布物・秘密情報・キャッシュ・venv・egg-info は無し
-- .env 必須項目: GEMINI_API_KEY, TAVILY_API_KEY, LSA_MATERIALS_DIR, LSA_SOFFICE_PATH, LSA_BUDGET_USD, LSA_BUDGET_STOP_RATIO, LSA_LLM_RPM, LSA_TAVILY_CREDITS。任意: LSA_LEDGER_PATH(.env.example へ追記)
+- 整合性テスト(tests/test_consistency.py、12件): 題材設定、保存済み記録、出典一覧と記録の一致、.env.example(コメントアウトした任意項目も記載済みとみなす)、依存関係、requirements.txt、lsa起動先、追跡ファイル、CIのpytest
+- 追跡ファイル(12/13): .env.example, .github/workflows/ci.yml, .gitignore, LICENSE, README.md, configs/(pricing.json、topics 2件), data/records/(2題材), docs/(design.md, results 2題材, worklog.md),
+  pyproject.toml, pytest.ini, requirements.txt, src/lsa/(19ファイル), tests/(11ファイル)。配布物・秘密情報・キャッシュ・venv・egg-info は無し
+- .env 必須項目: GEMINI_API_KEY, TAVILY_API_KEY, LSA_MATERIALS_DIR, LSA_SOFFICE_PATH, LSA_BUDGET_USD, LSA_BUDGET_STOP_RATIO, LSA_LLM_RPM, LSA_TAVILY_CREDITS。任意: LSA_LEDGER_PATH
 - 設計書: docs/design.md(コミット済の草案。12/16までに確定)
 - CI: GitHub Actions(.github/workflows/ci.yml、pytest)。直近の実行結果は要確認
 - コミットは目的別、作業日は必ずpush
@@ -93,7 +97,7 @@
 |---|---|---|---|
 | M-1 | 調査→構成→本文→ファクトチェック→pptx生成を一連で実行 | P2-P4 | 調査は実装・実行済(2-6)。構成以降は未 |
 | M-2 | 2題材(Git/GitHub、AIエージェント)を同じ仕組みで | P2-P4 | 題材設定TOMLで2題材を同じ調査パイプラインで実行済(各11件) |
-| M-3 | 一次情報優先の調査と出典記録(URL/タイトル/取得日時)、出典一覧の出力 | P2 | 実装済。タイトル欠落(Gemini md)・日付不明の改善が残る |
+| M-3 | 一次情報優先の調査と出典記録(URL/タイトル/取得日時)、出典一覧の出力 | P2 | 実装済。公開日・更新日・判定の基準日の列を追加中(2-11a)。タイトル欠落(Gemini md)・arXivの日付の改善が残る |
 | M-4 | 主張抽出→支持/不支持/確認不能の判定、確認要箇所の一覧 | P3 | 未(設計済) |
 | M-5 | テンプレのレイアウトで、編集可能要素のpptx(約30枚/題材) | P4 | 未(解析済) |
 | M-6 | READMEの手順で再生成、保存記録からも再生成(replay/fallback) | P2-P7 | replay/fallback実装・実行済。新規クローンで pytest 83件・replay 2題材を確認済(12/13)。README・Codespaces検証は未 |
@@ -119,11 +123,11 @@
 - [ ] P2 調査・出典記録・フォールバック(12/12〜12/16。12/31から前倒し)
   - [x] 2-1〜2-5 llm / safety / fetch / search / sources
   - [x] 2-6 config・題材設定TOML・research・cli・pyproject
-  - [x] 2-6b〜2-6d URL正規化・重複除去・関連度・除外・出典一覧・.md.txt・再試行・スラッシュ日付・agent向け文面の検出(pytest 83件、コミット済 551edd3まで)
-  - [x] 2-7 出典一覧の確認(ai_agent の集計・注意を確認。文字化けは表示だけの問題)
-  - [x] 2-9 GitHub整合性(origin/mainと一致、追跡ファイルに問題なし、新規クローンで pytest 83件・replay 2題材)
-  - [ ] 2-10 整合性テスト(tests/test_consistency.py 12件)の修正(LSA_LEDGER_PATH を .env.example に記載、テストをコメントアウト項目も許容)→ 全体95件を確認 → コミット
-  - [ ] 2-11 鮮度の表示と判定の一致(判定に使う日付を一覧に出す)。Markdownのタイトル補完(最初の見出し)。arXiv IDからの年月推定
+  - [x] 2-6b〜2-6d URL正規化・重複除去・関連度・除外・出典一覧・.md.txt・再試行・スラッシュ日付・agent向け文面の検出
+  - [x] 2-7 出典一覧の確認 / 2-9 GitHub整合性(origin/mainと一致、新規クローンで pytest・replay)
+  - [x] 2-10 整合性テスト12件(pytest 95件成功、コミット済 e23e1d9/51e5d46、push済)
+  - [ ] 2-11a 鮮度の表示(公開日・更新日・判定の基準日の列、公開が古いのに ok の注意)(実装指示済・期待テスト 97件)
+  - [ ] 2-11b Markdownのタイトル補完(最初の見出し)、arXiv IDからの年月推定(sources.py / fetch.py の title・published_at の箇所を確認してから実装)
   - [ ] 2-8 Tavily /usage と台帳の突合(台帳 21/700)
   - [ ] 2-12 CIの実行結果(Actions)の確認、pyproject の dev 依存(pytest)の追加の検討
 - [ ] P3 構成・本文・ファクトチェック・評価セット(12/17〜1/14に前倒し可)
@@ -150,7 +154,7 @@
 - 旧版ページ(/docs/<name>/<version>): 見出しは「Version x.y.z ▾ …」。最新版にある --forked / --delete-merged / --omit-empty が無い(古い仕様)
 - docs.github.com: 起点URLがリダイレクトされる(pull-requests/reference/...)。日付メタなし。about-git は基本コマンドと2つの協業モデル(共有リポジトリ、フォーク&プル)、forks は fork とブランチの違い・公開範囲を説明
 - docs.github.com/en/enterprise-cloud@latest/contributing/...: GitHub Docs自身の貢献手順。教材の出典には不適 → /contributing/ を除外
-- anthropic.com/engineering/building-effective-agents は /research/ へリダイレクト。docs.anthropic.com はrobots.txtで拒否
+- anthropic.com/engineering/building-effective-agents は /research/ へリダイレクト。公開 2024-12-19、更新日メタ 2026-10-09。docs.anthropic.com はrobots.txtで拒否
 - ai.google.dev/gemini-api/docs/<name>.md.txt → aistudio.google.com/docs/<name>.md。冒頭に「AI Agent Context」。サンプルは client.interactions.create と新モデル名(gemini-4-hydrogen など)
 - modelcontextprotocol.io: 「Version 2026-07-28 (latest)」。取得時に版付きURLへリダイレクト
 - arxiv.org/abs: 提出日・最終改訂日が本文にある(ReAct: 2022-10 提出、2023-03 v3)。arxiv.org/html は日付が取れない(IDから年月は推定できる)
@@ -166,9 +170,10 @@ ed68e2e 価格表・予算設定 / 96f4290 CI / a807451 詳細テンプレ解析
 2fc0687 題材設定・config / f37e01a 調査パイプライン・CLI / 509f1ca 初回の出典記録 / 2f67be7 worklog /
 2d4804b URL正規化・関連度フィルタ等 / 806b318 出典記録の再生成 / f8829b9 worklog /
 3a378a1 URL除外・LLM旧版スキップ・aistudio許可 / 37277e3 出典一覧コマンド / 5e22c49 出典記録・出典一覧 / 4d5928c worklog /
-02e1c53 .md.txt・再試行・スラッシュ日付・agent向け文面の検出 / 9ca27ea ai_agentの出典記録 / 551edd3 worklog(origin/main と一致、12/13確認)
-テスト: pytest 83件成功(12/13 10:36)。整合性テスト追加後は 95件の見込み(現状 94件成功+1件失敗)
-未コミット: docs/worklog.md(本更新)、tests/test_consistency.py、.env.example の追記
+02e1c53 .md.txt・再試行・スラッシュ日付・agent向け文面の検出 / 9ca27ea ai_agentの出典記録 / 551edd3 worklog /
+e23e1d9 整合性テスト・.env.example / 51e5d46 worklog(12/13 11:09、push済)
+テスト: pytest 95件成功(12/13 11:09)
+未コミット: 2-11a のパッチ一式、出典一覧の再生成、worklog(本更新)
 
 ## 8. 無料枠・費用メモ
 - Gemini(3.1 Flash Lite、無料枠時): 15 RPM / 250K TPM / 500 RPD。現在は課金有効のプロジェクトで運用(上限は画面で再確認)
@@ -177,10 +182,9 @@ ed68e2e 価格表・予算設定 / 96f4290 CI / a807451 詳細テンプレ解析
 
 ## 9. 未解決・確認事項
 - 課金設定の詳細(Tier表示、spend cap型予算の可否、プリペイド入金額)は報告なし。作業ログ上は「対応済」
-- LSA_LEDGER_PATH の用途(Select-String の結果待ち)
-- 鮮度の判定に使う日付(freshness_label のロジックと、Anthropicの記録の日付)
-- CI(Actions)の直近の結果
+- CI(Actions)の直近の結果(緑か赤か)
 - docs/design.md と実装・作業ログの突き合わせ(design.md の中身待ち)
+- Markdownのタイトル・arXivの日付(title / published_at を扱う箇所の Select-String 待ち)
 - Tavily /usage の再確認(台帳と突合)
 - ラベル付けに使う別モデルの選定(同一プロバイダの別モデル+誤り注入ラベル案への合意) / 目標水準の根拠調査
 - PDF(論文・公式ガイド)の取得: Web上のPDFは当面除外(HTML版・abstractを使う)。参考資料PDFのみ pypdf で読む(pypdf 7.3.1 導入済)
@@ -193,6 +197,6 @@ ed68e2e 価格表・予算設定 / 96f4290 CI / a807451 詳細テンプレ解析
 - 12/12 テンプレ解析、2ファイル再確認、Gemini無料枠のオプトアウト懸念→案A決定、CI・予算ガード・llm.py完成
 - 12/13 safety・fetch・search・sourcesを実装(2-2〜2-5)。実Webで誤検出・旧版混入・LLMの旧版誤判定を発見し対応
 - 12/13 2-6(題材設定・調査パイプライン・CLI)、2-6b〜2-6d を実装。2題材とも11件で安定、pytest 83件
-- 12/13 テストの修正で、インデント崩れと名前の取り違え(_ISO / ISO_DATE)を修正
-- 12/13 整合性確認: origin/mainと一致、追跡ファイルに問題なし、新規クローンで pytest 83件・replay 2題材。整合性テスト12件を追加し、11件成功・1件失敗(LSA_LEDGER_PATH の記載漏れ)
+- 12/13 整合性確認: origin/mainと一致、追跡ファイルに問題なし、新規クローンで pytest 83件・replay 2題材。整合性テスト12件を追加(pytest 95件)
 - 12/13 参考資料PDFの診断(55ページ/71ページ、テキスト層あり)
+- 12/13 鮮度の判定は、公開日・内容の日付・更新日メタの最新日を基準にする仕様を確認。出典一覧に3列を追加する修正を指示(2-11a)
