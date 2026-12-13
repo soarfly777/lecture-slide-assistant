@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lecture-slide-assistant"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "google-genai",
+    "tavily-python",
+    "python-pptx",
+    "python-dotenv",
+    "requests",
+]
+
+[project.scripts]
+lsa = "lsa.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

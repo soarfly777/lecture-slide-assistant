@@ -1,0 +1,31 @@
+id = "git_github"
+title = "GitとGitHubの使い方"
+audience = "本講座の受講を始める前の受講生(プレ講座)"
+keywords = ["リポジトリ", "コミット", "ブランチ", "プルリクエスト", "フォーク", "GitHub上での提出の流れ"]
+reference_files = ["01_Git・GitHub_講義資料.pdf"]
+slide_count = 30
+max_sources = 12
+search_results_per_query = 4
+
+allowlist = ["git-scm.com", "docs.github.com"]
+primary_domains = ["git-scm.com", "docs.github.com"]
+seed_urls = [
+    "https://git-scm.com/docs/git-branch",
+    "https://git-scm.com/docs/git-commit",
+    "https://git-scm.com/docs/git-clone",
+    "https://git-scm.com/docs/git-push",
+    "https://docs.github.com/en/get-started/using-git/about-git",
+    "https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories",
+    "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
+    "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/about-forks",
+]
+queries = [
+    "git commit staging area official documentation",
+    "GitHub fork and pull request workflow documentation",
+    "git merge conflict resolution documentation",
+]
+archived_url_patterns = ['/docs/[^/]+/\d+\.\d+(\.\d+)?/?$']
+
+[[url_rewrites]]
+pattern = '/docs/([^/]+)/\d+\.\d+(?:\.\d+)?/?$'
+replacement = '/docs/\1'
