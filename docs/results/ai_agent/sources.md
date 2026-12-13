@@ -5,24 +5,46 @@
 
 ## 集計
 
-- 出典数: 7
-- 一次情報の割合: 7/7 (100%)
-- 鮮度: ok 1 / stale 2 / unknown 4 / archived_version 0
-- 指示らしい文面を検出した出典: 0
+- 出典数: 11
+- 一次情報の割合: 11/11 (100%)
+- 鮮度: ok 1 / stale 2 / unknown 8 / archived_version 0
+- 指示らしい文面を検出した出典: 2
 
 ## 一覧
 
 | ID | タイトル | URL | 種別 | 鮮度 | 内容の日付 | 取得日時 | 関連度 | 注意 |
 |---|---|---|---|---|---|---|---|---|
-| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | unknown | 2022/10/06 | 2026-12-13T00:29:46+00:00 | 5 | 日付不明のため講師が確認 |
+| S0ccb91dd | - | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | 2026-12-13T01:33:28+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
+| S02acda6d | - | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | 2026-12-13T01:33:31+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
+| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022/10/06 | 2026-12-13T00:29:46+00:00 | 5 | 1年以上前の情報 |
 | S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | unknown | - | 2026-12-13T01:09:59+00:00 | 5 | 日付不明のため講師が確認 |
-| S8010cd56 | How can I use function calling with response format (structured output feature) for final response? - Feedback - OpenAI Developer Community | https://community.openai.com/t/how-can-i-use-function-calling-with-response-format-structured-output-feature-for-final-response/965784 | primary | stale | 2024-10-03T10:45:41+00:00 | 2026-12-13T01:10:07+00:00 | 5 | 1年以上前の情報 |
+| S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | unknown | - | 2026-12-13T00:30:10+00:00 | 5 | 日付不明のため講師が確認 |
 | S27569f90 | Building Reliable Agents with Memory and Compaction | https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction | primary | unknown | - | 2026-12-13T00:30:04+00:00 | 5 | 日付不明のため講師が確認 |
 | Se3db65cd | Context Engineering for Personalization - State Management with Long-Term Memory Notes | https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization | primary | unknown | - | 2026-12-13T01:10:02+00:00 | 5 | 日付不明のため講師が確認 |
+| Se9560889 | What is the Model Context Protocol (MCP)? - Model Context Protocol | https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro | primary | unknown | - | 2026-12-13T01:33:36+00:00 | 3 | 日付不明のため講師が確認 |
+| S0072654d | A Practical Guide to Building AI Agents \| OpenAI | https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/ | primary | unknown | - | 2026-12-13T01:33:23+00:00 | 5 | 日付不明のため講師が確認 |
 | S9bc150ba | Introducing Structured Outputs in the API \| OpenAI | https://openai.com/index/introducing-structured-outputs-in-the-api/ | primary | stale | 2024-08-06 | 2026-12-13T00:53:11+00:00 | 5 | 1年以上前の情報 |
 | Sdeb334f0 | Building effective AI agents \ Anthropic | https://www.anthropic.com/research/building-effective-agents | primary | ok | 2024-12-19T00:00:00.000Z | 2026-12-13T00:30:16+00:00 | 5 | - |
 
 ## 要点(言い換え)
+
+### S0ccb91dd -
+
+- Gemini APIのFunction calling機能により、モデルが外部ツールやAPIを呼び出すことが可能になる。
+- モデルはユーザーの要求を解析し、実行すべき関数名と引数を構造化データとして出力する。
+- 実際の関数実行はモデルではなく、アプリケーション側で行う必要がある。
+- 関数呼び出しの結果をモデルに返すことで、最終的なユーザー向け回答を生成できる。
+- 複数の関数を同時に呼び出す並列実行や、順次実行する構成的な呼び出しに対応している。
+- 関数定義には名前、目的、パラメータの型や必須項目を明示する必要がある。
+
+### S02acda6d -
+
+- GeminiモデルはJSONスキーマに従った構造化出力を生成可能で、予測可能かつ型安全な結果を得られる。
+- 構造化出力は、テキストからのデータ抽出、カテゴリ分類、エージェントのツールやAPIへの入力生成に適している。
+- Google GenAI SDKでは、PythonのPydanticやJavaScriptのZodを使用してスキーマを定義できる。
+- REST APIや各言語のSDKを通じて、複雑なネスト構造や再帰的なデータ構造の定義にも対応している。
+- anyOfやenumを使用することで、条件付きのスキーマや分類に基づいた柔軟な出力構造を構築できる。
+- 構造化出力は、非構造化テキストから特定の情報を正確に抽出するプロセスを簡略化する。
 
 ### S0baffed4 [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models
 
@@ -42,14 +64,14 @@
 - 拡張機能としてMCP、プラグイン、スキル、フックを備え、柔軟なツール統合と機能拡張を実現している。
 - タスク完了までループを継続する停止条件を持ち、人間による承認や介入を前提とした設計となっている。
 
-### S8010cd56 How can I use function calling with response format (structured output feature) for final response? - Feedback - OpenAI Developer Community
+### S0c7e6f81 Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents
 
-- AIエージェント開発において、ツール呼び出しと構造化出力（response_format）を同時に利用する際の技術的課題が議論されている。
-- 現状、ツール呼び出しと構造化出力を直接併用することは難しく、構造化出力を模したツールを定義して最終回答として呼び出させる回避策が提案されている。
-- ツール呼び出しが完了したタイミングを判断し、その後に構造化出力用のパラメータを適用して再リクエストを行う手法が検討されている。
-- Pydanticモデルをツールとして定義し、関数呼び出しの結果として構造化データを受け取る手法が有効な解決策の一つとして示されている。
-- ツール定義においてstrictモードを有効にすることで、ツール呼び出しの精度が向上し、エージェントの動作安定に寄与する可能性がある。
-- エージェントの反復的なプロセスにおいて、最終的な回答を特定のスキーマに適合させることは、データ収集や後続処理の自動化に重要である。
+- AIエージェントの長期的な学習において、過去のタスクの軌跡のみに基づくメモリ管理は、誤った情報の保持や環境変化への対応不足を招く。
+- 「環境プローブ（Environment-probing）」という手法を導入し、タスク終了後にキュレーターエージェントが読み取り専用ツールで環境を検証することで、メモリの精度を向上させる。
+- この手法は既存のタスクエージェントやメモリ構造を変更せず、追加の学習も不要なため、既存のエンタープライズ向けエージェント基盤に容易に統合可能である。
+- 実験の結果、環境プローブを導入したメモリ管理は、タスクの成功率を高めつつ、タスクエージェントのツール呼び出し回数やコストを削減することに成功した。
+- メモリは、タスク実行時のコンテキストを肥大化させることなく、スキーマや手順などの再利用可能な知識を効率的に保持・更新できる。
+- 環境変化（ドリフト）が発生する環境下でも、プローブによる検証を行うことで、古い知識を最新の状態に更新し、エージェントの性能低下を防ぐことができる。
 
 ### S27569f90 Building Reliable Agents with Memory and Compaction
 
@@ -68,6 +90,24 @@
 - メモリの蒸留（抽出）と統合（整理・重複排除）のプロセスにより、エージェントの記憶を最新かつ正確に保つ。
 - コンテキストのトリミング時にも重要なメモリを再注入することで、長期的な一貫性を維持する。
 - メモリ設計は、人間がタスク遂行時に保持する情報に基づき、タスクの関連性を重視して構築する。
+
+### Se9560889 What is the Model Context Protocol (MCP)? - Model Context Protocol
+
+- MCP（Model Context Protocol）は、AIアプリケーションと外部システムを接続するためのオープンソースの標準規格である。
+- USB-Cのように、AIがデータソースやツールへ接続するための標準化されたインターフェースを提供する。
+- AIエージェントがカレンダーやデータベース、開発ツールなどの外部リソースにアクセスし、タスクを実行可能にする。
+- 開発者はMCPを利用することで、AIアプリケーションやエージェントの統合や開発の複雑さを軽減できる。
+- ClaudeやChatGPT、Visual Studio Codeなど、幅広いクライアントやサーバーでサポートされている。
+- MCPサーバーを構築してデータやツールを公開したり、MCPクライアントを開発して外部システムと連携させたりできる。
+
+### S0072654d A Practical Guide to Building AI Agents \| OpenAI
+
+- AIエージェントは、LLMを用いてワークフローの実行を管理し、自律的に判断やツール操作を行うシステムである。
+- エージェントの基本構成要素は、推論を行うモデル、外部システムと連携するツール、および行動を定義する指示である。
+- エージェントの実行は通常ループ構造で管理され、特定の停止条件（ツール呼び出しや構造化出力など）に達するまで継続する。
+- 複雑なタスクに対しては、単一エージェントから始め、必要に応じてマネージャー型や分散型のマルチエージェント構成へ拡張する。
+- ガードレールは、入力の妥当性確認や安全性の確保のために不可欠であり、エージェントの実行と並行して機能させる。
+- 高リスクな操作やエージェントがタスクを完了できない場合には、人間による介入（ヒューマン・イン・ザ・ループ）へ制御を移す仕組みが重要である。
 
 ### S9bc150ba Introducing Structured Outputs in the API \| OpenAI
 
