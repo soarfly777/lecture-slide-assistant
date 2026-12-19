@@ -63,6 +63,26 @@ def cmd_sources(args) -> int:
     return 0
 
 
+def cmd_refdoc(args) -> int:
+    from dotenv import load_dotenv
+
+    from lsa.refdoc import SPARSE_CHARS, load_reference_pages, summarize
+
+    load_dotenv()
+    topic = load_topic(args.topic)
+    if not topic.reference_files:
+        print("この題材には reference_files が設定されていません")
+        return 1
+    pages = load_reference_pages(topic.reference_files)
+    for doc, info in summarize(pages).items():
+        sparse = ", ".join(str(n) for n in info["sparse"]) or "なし"
+        print(
+            f"{doc}: pages={info['pages']} chars={info['chars']} "
+            f"文字が少ないページ({SPARSE_CHARS}字未満)={sparse}"
+        )
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="lsa")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -73,6 +93,9 @@ def main(argv=None) -> int:
     sources = sub.add_parser("sources", help="出典一覧(Markdown)の出力")
     sources.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     sources.set_defaults(func=cmd_sources)
+    refdoc = sub.add_parser("refdoc", help="参考資料PDFの読み込みと診断(本文は出力しない)")
+    refdoc.add_argument("--topic", required=True, help="題材設定TOMLのパス")
+    refdoc.set_defaults(func=cmd_refdoc)
     args = parser.parse_args(argv)
     return args.func(args)
 

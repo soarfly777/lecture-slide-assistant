@@ -40,3 +40,4 @@ typing_extensions==4.16.0
 urllib3==2.8.0
 websockets==17.4
 xlsxwriter==3.3.5
+pypdf==7.3.1

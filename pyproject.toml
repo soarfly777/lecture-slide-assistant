@@ -12,10 +12,14 @@ dependencies = [
     "python-pptx",
     "python-dotenv",
     "requests",
+    "pypdf",
 ]
 
 [project.scripts]
 lsa = "lsa.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
