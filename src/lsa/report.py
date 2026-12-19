@@ -15,8 +15,7 @@ def _cell(value: str | None) -> str:
 
 
 def _day(value: str | None) -> str:
-    return value[:10] if value else "-"
-
+    return value[:10].replace("/", "-") if value else "-"
 
 def _notes(record: SourceRecord, label: str, today: date) -> str:
     notes: list[str] = []

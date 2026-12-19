@@ -226,4 +226,15 @@ def test_ci_runs_pytest():
     files = list((ROOT / ".github" / "workflows").glob("*.y*ml"))
     assert files, "CIの設定ファイルがない"
     assert any("pytest" in f.read_text(encoding="utf-8") for f in files)
-    
+
+def test_source_policy_covers_all_allowed_domains():
+    policy = ROOT / "docs" / "source_policy.md"
+    assert policy.exists(), "docs/source_policy.md がない"
+    text = policy.read_text(encoding="utf-8")
+    missing = set()
+    for path in TOPIC_FILES:
+        for domain in load_topic(path).allowlist:
+            if domain not in text:
+                missing.add(domain)
+    assert not missing, f"方針文書に記載のないドメイン: {sorted(missing)}"
+        

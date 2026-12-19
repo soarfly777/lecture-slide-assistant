@@ -89,4 +89,10 @@ def test_month_only_publication_date_gets_note():
     record = make_record("a", published_at="2026-04")
     text = render_sources_markdown(make_topic(), [record], TODAY)
     assert "arXiv IDから推定" in text
+
+def test_slash_publication_date_is_shown_with_hyphens():
+    record = make_record("a", published_at="2022/10/06")
+    text = render_sources_markdown(make_topic(), [record], TODAY)
+    assert "2022-10-06" in text
+    
     
