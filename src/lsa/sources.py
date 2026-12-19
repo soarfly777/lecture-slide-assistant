@@ -144,7 +144,7 @@ def build_record(
         title=page.title,
         publisher=host,
         source_type="primary" if host_allowed(host, primary_domains) else "secondary",
-        published_at=page.published_at,
+        published_at=page.published_at or arxiv_month(page.final_url),
         modified_at=page.modified_at,
         modified_source=page.modified_source,
         retrieved_at=page.retrieved_at,
@@ -157,17 +157,18 @@ def build_record(
         relevance=data["relevance"],
     )
 
-_ISO = re.compile(r"^(\d{4})[-/](\d{2})[-/](\d{2})")
+_ISO = re.compile(r"^(\d{4})[-/](\d{2})(?:[-/](\d{2}))?")
+
 
 def _parse_iso(value: str | None) -> date | None:
     match = _ISO.match(value or "")
     if not match:
         return None
+    day = int(match.group(3)) if match.group(3) else 1
     try:
-        return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        return date(int(match.group(1)), int(match.group(2)), day)
     except ValueError:
         return None
-
 
 def freshness_date(record: SourceRecord) -> date | None:
     candidates = [record.published_at, record.content_date]
@@ -179,6 +180,14 @@ def freshness_date(record: SourceRecord) -> date | None:
 
 parse_date = _parse_iso
 
+_ARXIV_ID = re.compile(r"^https://arxiv\.org/(?:abs|html|pdf)/(\d{2})(\d{2})\.\d{4,5}")
+
+
+def arxiv_month(url: str) -> str | None:
+    match = _ARXIV_ID.match(url)
+    if not match:
+        return None
+    return f"20{match.group(1)}-{match.group(2)}"
 
 def freshness_label(record: SourceRecord, today: date, max_age_days: int = 365) -> str:
     if record.is_archived_version:

@@ -1,5 +1,7 @@
+import json
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 from lsa.config import TopicConfig
@@ -22,10 +24,15 @@ MIN_RELEVANCE = 3
 class ResearchResult:
     records: list[SourceRecord] = field(default_factory=list)
     skipped: list[tuple[str, str]] = field(default_factory=list)
+    log: list[dict] = field(default_factory=list)
 
 
 def records_path(topic_id: str) -> Path:
     return ROOT / "data" / "records" / topic_id / "sources.jsonl"
+
+
+def fetch_log_path(topic_id: str) -> Path:
+    return ROOT / "data" / "records" / topic_id / "fetch_log.jsonl"
 
 
 def topic_hint(topic: TopicConfig) -> str:
@@ -46,6 +53,17 @@ def collect_urls(topic: TopicConfig, mode: str, searcher) -> list[str]:
     return unique[: topic.max_sources]
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def write_fetch_log(path: Path, entries: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ordered = sorted(entries, key=lambda e: e["url"])
+    lines = [json.dumps(e, ensure_ascii=False, sort_keys=True) for e in ordered]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def run_research(
     topic: TopicConfig,
     mode: str,
@@ -54,6 +72,7 @@ def run_research(
     llm=None,
     searcher=None,
     store: SourceStore | None = None,
+    log_path: Path | None = None,
 ) -> ResearchResult:
     if mode not in MODES:
         raise ValueError(f"mode は {MODES} のいずれかです")
@@ -67,6 +86,19 @@ def run_research(
         return result
     if fetcher is None or llm is None:
         raise ValueError("online/fallback モードには fetcher と llm が必要です")
+
+    def note(url, outcome, *, fetched, robots, final_url=None, retrieved_at=None):
+        result.log.append(
+            {
+                "url": url,
+                "final_url": final_url,
+                "fetched": fetched,
+                "robots": robots,
+                "result": outcome,
+                "logged_at": retrieved_at or _now(),
+            }
+        )
+
     seen_ids: set[str] = set()
     for url in collect_urls(topic, mode, searcher):
         try:
@@ -74,17 +106,31 @@ def run_research(
         except FetchBlocked as exc:
             reason = exc.reason if exc.url == url else f"{exc.reason} -> {exc.url}"
             result.skipped.append((url, reason))
+            robots = "disallowed" if exc.reason == "robots_disallowed" else "unknown"
+            note(url, reason, fetched=False, robots=robots)
             continue
+
+        def skip(reason: str) -> None:
+            result.skipped.append((url, reason))
+            note(
+                url,
+                reason,
+                fetched=True,
+                robots="allowed",
+                final_url=page.final_url,
+                retrieved_at=page.retrieved_at,
+            )
+
         rid = record_id(page.final_url)
         if rid in seen_ids:
-            result.skipped.append((url, "duplicate_final_url"))
+            skip("duplicate_final_url")
             continue
         seen_ids.add(rid)
         if detect_archived_version(page.final_url, page.text, topic.archived_url_patterns):
-            result.skipped.append((url, "archived_version"))
+            skip("archived_version")
             continue
         if len(page.text.strip()) < MIN_TEXT_CHARS:
-            result.skipped.append((url, "empty_text"))
+            skip("empty_text")
             continue
         record = None
         last_error: ValueError | None = None
@@ -103,14 +149,24 @@ def run_research(
             except ValueError as exc:
                 last_error = exc
         if record is None:
-            result.skipped.append((url, f"llm_invalid_output: {last_error}"))
+            skip(f"llm_invalid_output: {last_error}")
             continue
         if record.is_archived_version:
-            result.skipped.append((url, "archived_version"))
+            skip("archived_version")
             continue
         if record.relevance is not None and record.relevance < MIN_RELEVANCE:
-            result.skipped.append((url, "low_relevance"))
+            skip("low_relevance")
             continue
         store.upsert(record)
         result.records.append(record)
+        note(
+            url,
+            "recorded",
+            fetched=True,
+            robots="allowed",
+            final_url=page.final_url,
+            retrieved_at=page.retrieved_at,
+        )
+    if log_path is not None and result.log:
+        write_fetch_log(log_path, result.log)
     return result

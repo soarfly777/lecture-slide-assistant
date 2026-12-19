@@ -279,4 +279,16 @@ def test_invalid_output_is_retried_once(tmp_path):
     result = run_research(make_topic(), "fallback", fetcher=fetcher, llm=llm, store=store)
     assert len(result.records) == 1
     assert len(backend.prompts) == 2
-        
+
+def test_fetch_log_records_outcomes(tmp_path):
+    llm, _ = make_llm(tmp_path)
+    store = SourceStore(tmp_path / "s.jsonl")
+    fetcher = FakeFetcher(pages={SEED: make_page(SEED)}, blocked={MERGE: "robots_disallowed"})
+    topic = make_topic(seed_urls=[SEED, MERGE])
+    log_path = tmp_path / "fetch_log.jsonl"
+    run_research(topic, "fallback", fetcher=fetcher, llm=llm, store=store, log_path=log_path)
+    entries = [json.loads(ln) for ln in log_path.read_text(encoding="utf-8").splitlines()]
+    by_url = {e["url"]: e for e in entries}
+    assert by_url[SEED]["result"] == "recorded" and by_url[SEED]["robots"] == "allowed"
+    assert by_url[MERGE]["result"] == "robots_disallowed" and by_url[MERGE]["robots"] == "disallowed"
+           

@@ -28,6 +28,8 @@ def _notes(record: SourceRecord, label: str, today: date) -> str:
         published = parse_date(record.published_at or record.content_date)
         if published and (today - published).days > MAX_AGE_DAYS:
             notes.append("公開は1年以上前(更新日メタで ok と判定。講師が確認)")
+    if record.published_at and len(record.published_at) == 7:
+        notes.append("公開日は年月のみ(arXiv IDから推定)")
     notes.extend(record.injection_flags)
     return "、".join(notes) if notes else "-"
 

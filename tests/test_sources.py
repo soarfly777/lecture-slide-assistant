@@ -16,6 +16,7 @@ from lsa.sources import (
     is_verbatim,
     record_id,
     freshness_date,
+    arxiv_month,
 )
 
 PRIMARY = ["git-scm.com"]
@@ -236,3 +237,12 @@ def test_freshness_date_uses_meta_modified_date():
         modified_source=None,
     )
     assert freshness_label(other, today) == "stale"
+
+def test_arxiv_month_from_url_and_month_only_dates():
+    today = date(2026, 12, 13)
+    assert arxiv_month("https://arxiv.org/html/2604.14228v1") == "2026-04"
+    assert arxiv_month("https://arxiv.org/abs/2210.03629") == "2022-10"
+    assert arxiv_month("https://example.com/2604.14228") is None
+    assert freshness_label(make_record(published_at="2026-04"), today) == "ok"
+    assert freshness_label(make_record(published_at="2025-10"), today) == "stale"
+    

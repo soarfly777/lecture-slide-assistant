@@ -84,4 +84,9 @@ def test_ok_label_with_old_publication_gets_note():
     text = render_sources_markdown(make_topic(), [record], TODAY)
     assert "公開は1年以上前" in text
     assert "2024-12-19" in text and "2026-10-09" in text
+
+def test_month_only_publication_date_gets_note():
+    record = make_record("a", published_at="2026-04")
+    text = render_sources_markdown(make_topic(), [record], TODAY)
+    assert "arXiv IDから推定" in text
     

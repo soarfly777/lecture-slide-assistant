@@ -4,7 +4,7 @@ from datetime import date
 
 from lsa.config import load_topic
 from lsa.report import write_sources_report
-from lsa.research import MODES, records_path, run_research
+from lsa.research import MODES, fetch_log_path, records_path, run_research
 from lsa.sources import SourceStore, freshness_label
 
 
@@ -25,7 +25,14 @@ def cmd_research(args) -> int:
             exclude_patterns=topic.exclude_url_patterns,
             url_rewrites=topic.url_rewrites,
         )
-    result = run_research(topic, args.mode, fetcher=fetcher, llm=llm, searcher=searcher)
+    result = run_research(
+        topic,
+        args.mode,
+        fetcher=fetcher,
+        llm=llm,
+        searcher=searcher,
+        log_path=fetch_log_path(topic.id),
+    )
     today = date.today()
     print(
         f"topic={topic.id} mode={args.mode} "
