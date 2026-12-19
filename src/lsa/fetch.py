@@ -120,6 +120,12 @@ def _clean_text(parts: list[str]) -> str:
             blank = True
     return "\n".join(out).strip()
 
+def _first_markdown_heading(text: str) -> str | None:
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("# "):
+            return stripped[2:].strip() or None
+    return None
 
 def host_allowed(host: str, allowlist: list[str]) -> bool:
     host = host.lower().rstrip(".")
@@ -252,6 +258,7 @@ class Fetcher:
         else:
             title, published, modified = None, None, None
             text = _clean_text([raw])
+            title = _first_markdown_heading(raw)
         flags = tuple(scan_injection(text))
         text, _ = strip_hidden_chars(text)
         modified_source = "meta" if modified else ("http_header" if last_modified else None)

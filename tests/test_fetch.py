@@ -188,4 +188,12 @@ def test_markdown_content_type_is_accepted(tmp_path):
     fetcher, _ = make_fetcher(tmp_path, {URL: FakeResp(200, body, headers)})
     page = fetcher.fetch(URL)
     assert "hello markdown" in page.text
-     
+
+
+def test_markdown_title_is_taken_from_first_heading(tmp_path):
+    body = "> ## Context\n> - index\n\n# Function calling guide\n\nhello markdown".encode("utf-8")
+    headers = {"Content-Type": "text/markdown; charset=utf-8"}
+    fetcher, _ = make_fetcher(tmp_path, {URL: FakeResp(200, body, headers)})
+    page = fetcher.fetch(URL)
+    assert page.title == "Function calling guide"
+    

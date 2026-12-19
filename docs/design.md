@@ -1,16 +1,16 @@
-# 設計書(草案) PJT05 講義資料作成支援ツール
-最終更新: 2026-12-12
+# 設計書 PJT05 講義資料作成支援ツール
+版: v0.2(2026-12-13)。v0.1(12/12)からの変更は末尾の変更履歴に記載
 
 ## 1. 課題の捉え方と重点
 - 3課題(調査と更新の負担 / 内容の正確さ / スライド作成の作業量)すべてに対応する。
 - 重点は課題2(正確さ)。理由: 資料は2,000人超が参照し、誤りの影響が大きい。生成AIの下書きにはもっともらしい誤りが混ざる。
   講師の作業を「ゼロから作る」から「確認と修正」に変えるには、確認が必要な箇所を明示できることが最重要。
-- 課題1の「古くなった箇所がわかる」は、出典の公開日・更新日と主張の変化しやすさ(volatility)で判定する。
+- 課題1の「古くなった箇所がわかる」は、出典の鮮度と主張の変化しやすさ(volatility)で判定する(6章)。
 - 課題3は、テンプレートの部品方式でそのまま編集できるpptxを作る。
 
 ## 2. 処理フロー(M-1)
 1. 入力: 題材設定(TOML)、参考資料(リポジトリ外)、実行モード
-2. 調査: 許可ドメインの直接取得(robots.txt順守)+Tavily補助 → 出典DB(SourceRecord)
+2. 調査: 許可ドメインの直接取得(robots.txt順守。HTML、テキスト、Markdownに対応)+Tavily補助 → 出典記録(SourceRecord)と取得ログ
 3. 構成案の作成(約30枚)
 4. 本文の作成: スライド仕様(SlideSpec, JSON)。事実の主張ごとに出典IDを付ける
 5. ファクトチェック: 主張を抽出 → 出典と照合 → 支持/不支持/確認不能 + 根拠
@@ -20,45 +20,74 @@
 9. 出力: 講師向け確認レポート(R-2)、講師ノート(O-4)、図表(O-2)、出典一覧、ファクトチェック結果
 
 ## 3. 実行モード(M-6、回答一覧の「フォールバック」回答に対応)
-- online: 調査から全工程を実行
-- replay: 保存済みの出典記録(URL・タイトル・取得日時・要点)から、調査を行わず再生成
-- fallback: 有償・個人契約のサービスなし(Tavily不要)で、許可ドメインの直接取得のみで実行
-- 3モードとも同じコマンドで、モードだけ切り替える。例: python -m lsa.cli run --topic configs/topics/git_github.toml --mode replay
+| モード | 内容 | 必要なもの |
+|---|---|---|
+| online | 検索(Tavily)と起点URLから調査し、全工程を実行 | Geminiの鍵(課金)、Tavilyの鍵、ネットワーク |
+| fallback | 起点URLの直接取得のみ。Tavilyなし(有償の検索サービスに依存しない) | Geminiの鍵(課金)、ネットワーク |
+| replay | 保存済みの出典記録(URL・タイトル・取得日時・要点)から、調査せずに実行 | 出典の一覧表示までは不要。構成以降の生成を含める段階からはGeminiの鍵 |
+- コマンド(実装済): lsa research --topic <TOML> --mode <online|fallback|replay> / lsa sources --topic <TOML>
+- 全工程の lsa run --topic <TOML> --mode <mode> は、Phase 4で追加する。段階: P2 調査と一覧、P3 構成〜ファクトチェック、P4 pptx生成
+- 3モードとも同じコマンドで、モードだけ切り替える
 
-## 4. モジュール構成(src/lsa/)
-- config.py: 題材設定の読み込み(TOML、標準ライブラリtomllib)
-- llm.py: Gemini呼び出し。予算ガード(budget.py)、15 RPMのレート制御、429再試行、応答キャッシュ
-- research/: fetch.py(robots.txt確認・取得ログ)、search.py(Tavily、予算管理)、sources.py(出典DB)
-- outline.py / write.py / factcheck.py / build_pptx.py / render.py / inspect.py / report.py
-- cli.py: 実行入口
+## 4. モジュール構成(src/lsa/、フラット)
+- 実装済: config.py(題材設定、tomllib) / llm.py(Gemini、予算ガード、RPM制御、429再試行、応答キャッシュ) / budget.py /
+  safety.py(外部文章の隔離・検出) / fetch.py(robots.txt確認・取得) / search.py(Tavily) / sources.py(出典記録・鮮度) /
+  research.py(調査パイプライン) / report.py(出典一覧) / cli.py
+- 予定: refdoc.py(参考資料PDFの読み込み) / outline.py / write.py / factcheck.py / build_pptx.py / render.py /
+  visual_check.py(見た目検査。標準ライブラリ inspect と同名を避ける) / review_report.py(講師向け確認レポート R-2)
+- 開発用(READMEで明記): ping.py / *_smoke.py / analyze_template*.py
+- 設定・データ: configs/topics/*.toml / configs/pricing.json / data/records/(コミット) / data/cache/(コミットしない) / docs/results/ / docs/source_policy.md(予定)
+- 整合性テスト: tests/test_consistency.py(題材設定、記録、出典一覧、環境変数、依存関係、追跡ファイル、CI)
 
 ## 5. データ仕様
-- SourceRecord: id, url, title, publisher, source_type(primary/secondary), published_at, retrieved_at, key_points(短い言い換え), robots_ok, terms_note
+- SourceRecord(実装済): id, url, title, publisher, source_type(primary/secondary), published_at, modified_at, modified_source(meta/http_header),
+  retrieved_at, version_hint, is_archived_version, key_points(言い換え、最大6件), injection_flags, content_sha256, content_date, relevance(0〜5)
+- 取得ログ(予定、2-13): url, requested_at(UTC), final_url, 結果(取得成功 / スキップ理由), robots(許可 / 不許可 / 確認不可), content_type。JSONLでコミット
+- ドメイン方針文書(予定、2-13): 許可ドメインごとに、robots.txt の確認結果、利用規約の確認日と要点、利用方法(言い換えのみ・転載しない)
 - Claim: id, slide_no, text, kind(製品名/数値/日付/仕様/コマンド), volatility(high/low), source_ids, verdict, evidence_note, needs_review, reason
 - SlideSpec: no, role(表紙/章/本文/図表など), title, blocks, notes, claims
 
-## 6. ファクトチェックの設計(M-4)
+## 6. ファクトチェック(M-4)と鮮度
 - 主張抽出 → 出典の要点と照合 → 判定。判定は「支持される / 支持されない / 確認できない」と根拠(出典IDと言い換えた要点)
 - 不支持・確認不能は「講師が確認すべき箇所」に必ず出力。出典なしの主張は自動で確認要にする
-- 出典の公開日・更新日が古い、かつvolatilityがhighの主張は「古い可能性」として警告
+- 鮮度ラベル: archived_version / stale(基準日から365日超) / ok / unknown
+  - 基準日 = 公開日・内容の日付・更新日(メタ由来のみ。HTTPのLast-Modifiedは使わない)のうち最も新しい日
+  - 公開が1年以上前で、更新日メタにより ok になった出典は、更新日が再公開・改装による可能性があるため「講師が確認」の注意を付ける
+  - 日付が取れない出典は unknown とし、「日付不明のため講師が確認」を付ける
+- 出典の鮮度が stale または unknown で、volatilityが high の主張は「古い可能性」として警告
 - 評価: 参考資料由来の主張に誤り(数値・日付・製品名・コマンド)を意図的に注入した評価セットで、再現率と誤検出率を測る
 
-## 7. 講師が安心して使える設計と、外部情報のリスク
+## 7. 講師が安心して使える設計と、外部情報のリスク(M-8)
 - 完成物は「講師が確認して使うドラフト」。講師確認なしで受講生に出さない前提をレポートの冒頭に明記
-- 取得した外部文章は「データ」として扱い、中の指示には従わない。区切りで隔離し、出力はJSON仕様に限定し、取得文からツール実行はしない
-- 転載禁止(M-8): 本文は言い換え、出典を示す。取得本文はコミットしない(data/cache は .gitignore)
-- robots.txt・利用規約を確認し、取得ログを残す。Playwright/Computer Useは使わない
+- 取得した外部文章は「データ」として扱い、中の指示には従わない。区切りで隔離し、不可視文字を除去し、出力はJSON仕様に限定し、取得文からツール実行はしない
+- 指示らしい文面は検出してログに残し、出典一覧の注意に出す(例: 公式ドキュメントに含まれるAIエージェント向けの案内)
+- 転載禁止: 本文は言い換え、出典を示す。原文30字以上の一致は破棄。取得本文はコミットしない(data/cache は .gitignore)
+- robots.txt を毎回確認(取得不能は拒否)し、許可ドメイン・HTTPSのみ・リダイレクトも再確認する。利用規約はドメイン方針文書で管理
+- 公式でない情報源(フォーラムなど)は除外。Playwright/Computer Useは使わない
 
 ## 8. 出力とコミット可否
-- コミットする: コード、設定、出典一覧(メタデータのみ)、ファクトチェック結果、確認要箇所の一覧、レポート
+- コミットする: コード、設定、出典記録、出典一覧(メタデータのみ)、取得ログ、ファクトチェック結果、確認要箇所の一覧、レポート
 - コミットしない: テンプレート、参考資料、生成pptx、取得本文のキャッシュ、APIキー
 - 説明資料には、生成スライドの全ページ画像(2題材)と、手修正がある場合は修正前後を載せる
 
 ## 9. 予算とレート
 - 予算ガードはLLM呼び出しの前に毎回確認。停止ライン(上限の80%)で例外停止。続行は手動で上限を引き上げ
-- 1回の実行は150リクエスト以内。見積もり: 調査20 / 構成2 / 本文10 / 主張抽出6 / 照合10 / 書き直し10 / 見た目検査6 / ノート6 = 約70
+- レート: 既定12 RPM(LSA_LLM_RPM、無料枠は15 RPM)。台帳は output/usage_ledger.jsonl(LSA_LEDGER_PATHで変更可)
+- 1回の実行は150リクエスト以内を目標。見積もり: 調査20 / 構成2 / 本文10 / 主張抽出6 / 照合10 / 書き直し10 / 見た目検査6 / ノート6 = 約70。
+  実測のため、台帳に実行IDを持たせて集計する(P6までに実装)
 
-## 10. 未決事項
-- ラベル付けに使う別モデルの選定(同一プロバイダの別モデル+注入ラベルを基本とし、限界を説明資料に記載)
+## 10. 評価とラベル付け(確定)
+- 評価セット: 参考資料由来の主張に、誤り(数値・日付・製品名・コマンド)を意図的に注入し、注入ラベルを正解とする
+- ラベル付け・判定: 生成と同じ提供元(Google)の別モデルを使う(生成は gemini-3.1-flash-lite)。具体的なモデルと価格はPhase 3の開始時に確認する
+- 限界: 同一提供元のモデルは誤りの傾向が似る可能性がある。注入ラベルを基本とし、LLMによる判定は補助として扱う。説明資料に記載する
+- 人手の評価は行わない(別モデルによるラベル付けとLLM-as-a-Judgeで代替)
+
+## 11. 未決事項
 - 正式版テンプレート(12月末配布)の対応表の再確認
 - 目標水準の根拠(類似サービス・ベンチマーク)の調査
+- ラベル付けに使う具体的なモデル(Phase 3開始時)
+
+## 変更履歴
+- v0.2(2026-12-13): コマンドと実行モードの必要条件を実装に合わせた。モジュール構成をフラットに修正し、report.py(出典一覧)と review_report.py(R-2)、visual_check.py に整理。
+  SourceRecord、鮮度ルール、外部情報の扱い、RPM、台帳を実装に合わせた。取得ログとドメイン方針文書を追加。ラベル付けの方針を確定
+- v0.1(2026-12-12): 初版
