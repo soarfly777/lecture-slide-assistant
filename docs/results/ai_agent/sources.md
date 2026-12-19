@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | S0ccb91dd | Function calling with the Gemini API | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | - | - | 2026-12-19T07:26:19+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
 | S02acda6d | Structured outputs | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | - | - | 2026-12-19T07:26:23+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
-| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022/10/06 | - | 2022-10-06 | 2026-12-19T07:26:32+00:00 | 5 | 1年以上前の情報 |
+| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022-10-06 | - | 2022-10-06 | 2026-12-19T07:26:32+00:00 | 5 | 1年以上前の情報 |
 | S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | ok | 2026-04 | - | 2026-04-01 | 2026-12-19T07:26:34+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
 | S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | ok | 2026-09 | - | 2026-09-01 | 2026-12-19T07:26:37+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
 | S27569f90 | Building Reliable Agents with Memory and Compaction | https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction | primary | unknown | - | - | - | 2026-12-19T07:26:35+00:00 | 5 | 日付不明のため講師が確認 |
