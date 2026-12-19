@@ -1,6 +1,6 @@
 # 出典一覧: AIエージェント
 
-- 出力日: 2026-12-13
+- 出力日: 2026-12-19
 - 本ファイルは出典のメタデータと言い換えた要点のみを含み、情報源の本文は含まない
 - 鮮度の判定: 公開日・内容の日付・更新日(metaのみ)のうち最も新しい日から365日以内なら ok、超えれば stale、日付がなければ unknown
 
@@ -8,44 +8,44 @@
 
 - 出典数: 11
 - 一次情報の割合: 11/11 (100%)
-- 鮮度: ok 1 / stale 2 / unknown 8 / archived_version 0
+- 鮮度: ok 4 / stale 2 / unknown 5 / archived_version 0
 - 指示らしい文面を検出した出典: 2
 
 ## 一覧
 
 | ID | タイトル | URL | 種別 | 鮮度 | 公開日 | 更新日 | 判定の基準日 | 取得日時(UTC) | 関連度 | 注意 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| S0ccb91dd | - | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | - | - | 2026-12-13T01:33:28+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
-| S02acda6d | - | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | - | - | 2026-12-13T01:33:31+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
-| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022/10/06 | - | 2022-10-06 | 2026-12-13T00:29:46+00:00 | 5 | 1年以上前の情報 |
-| S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | unknown | - | - | - | 2026-12-13T01:09:59+00:00 | 5 | 日付不明のため講師が確認 |
-| S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | unknown | - | - | - | 2026-12-13T00:30:10+00:00 | 5 | 日付不明のため講師が確認 |
-| S27569f90 | Building Reliable Agents with Memory and Compaction | https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction | primary | unknown | - | - | - | 2026-12-13T00:30:04+00:00 | 5 | 日付不明のため講師が確認 |
-| Se3db65cd | Context Engineering for Personalization - State Management with Long-Term Memory Notes | https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization | primary | unknown | - | - | - | 2026-12-13T01:10:02+00:00 | 5 | 日付不明のため講師が確認 |
-| Se9560889 | What is the Model Context Protocol (MCP)? - Model Context Protocol | https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro | primary | unknown | - | - | - | 2026-12-13T01:33:36+00:00 | 3 | 日付不明のため講師が確認 |
-| S0072654d | A Practical Guide to Building AI Agents \| OpenAI | https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/ | primary | unknown | - | - | - | 2026-12-13T01:33:23+00:00 | 5 | 日付不明のため講師が確認 |
-| S9bc150ba | Introducing Structured Outputs in the API \| OpenAI | https://openai.com/index/introducing-structured-outputs-in-the-api/ | primary | stale | 2024-08-06 | - | 2024-08-06 | 2026-12-13T00:53:11+00:00 | 5 | 1年以上前の情報 |
-| Sdeb334f0 | Building effective AI agents \ Anthropic | https://www.anthropic.com/research/building-effective-agents | primary | ok | 2024-12-19 | 2026-10-09 | 2026-10-09 | 2026-12-13T00:30:16+00:00 | 5 | 公開は1年以上前(更新日メタで ok と判定。講師が確認) |
+| S0ccb91dd | Function calling with the Gemini API | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | - | - | 2026-12-19T07:26:19+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
+| S02acda6d | Structured outputs | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | - | - | 2026-12-19T07:26:23+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
+| S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022/10/06 | - | 2022-10-06 | 2026-12-19T07:26:32+00:00 | 5 | 1年以上前の情報 |
+| S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | ok | 2026-04 | - | 2026-04-01 | 2026-12-19T07:26:34+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
+| S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | ok | 2026-09 | - | 2026-09-01 | 2026-12-19T07:26:37+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
+| S27569f90 | Building Reliable Agents with Memory and Compaction | https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction | primary | unknown | - | - | - | 2026-12-19T07:26:35+00:00 | 5 | 日付不明のため講師が確認 |
+| Se3db65cd | Context Engineering for Personalization - State Management with Long-Term Memory Notes | https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization | primary | unknown | - | - | - | 2026-12-19T07:26:37+00:00 | 5 | 日付不明のため講師が確認 |
+| Se9560889 | What is the Model Context Protocol (MCP)? - Model Context Protocol | https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro | primary | ok | 2026-11-24 | - | 2026-11-24 | 2026-12-19T07:26:28+00:00 | 3 | - |
+| S0072654d | A Practical Guide to Building AI Agents \| OpenAI | https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/ | primary | unknown | - | - | - | 2026-12-19T07:26:14+00:00 | 5 | 日付不明のため講師が確認 |
+| S9bc150ba | Introducing Structured Outputs in the API \| OpenAI | https://openai.com/index/introducing-structured-outputs-in-the-api/ | primary | stale | 2024-08-06 | - | 2024-08-06 | 2026-12-19T07:26:44+00:00 | 5 | 1年以上前の情報 |
+| Sdeb334f0 | Building effective AI agents \ Anthropic | https://www.anthropic.com/research/building-effective-agents | primary | ok | 2024-12-19 | 2026-10-09 | 2026-10-09 | 2026-12-19T07:26:12+00:00 | 5 | 公開は1年以上前(更新日メタで ok と判定。講師が確認) |
 
 ## 要点(言い換え)
 
-### S0ccb91dd -
+### S0ccb91dd Function calling with the Gemini API
 
-- Gemini APIのFunction calling機能により、モデルが外部ツールやAPIを呼び出すことが可能になる。
-- モデルはユーザーの要求を解析し、実行すべき関数名と引数を構造化データとして出力する。
-- 実際の関数実行はモデルではなく、アプリケーション側で行う必要がある。
-- 関数呼び出しの結果をモデルに返すことで、最終的なユーザー向け回答を生成できる。
-- 複数の関数を同時に呼び出す並列実行や、順次実行する構成的な呼び出しに対応している。
-- 関数定義には名前、目的、パラメータの型や必須項目を明示する必要がある。
+- Gemini APIの関数呼び出し機能により、モデルが外部ツールやAPIと連携して実世界のアクションを実行可能になる。
+- モデルはユーザーの要求を解析し、構造化された引数を出力することで、外部システムでの処理をトリガーする。
+- 関数呼び出しのプロセスには、宣言の定義、モデルへの送信、アプリケーション側での実行、結果のモデルへのフィードバックが含まれる。
+- モデル自体は関数を実行せず、アプリケーション側で関数名と引数を抽出して実行する必要がある。
+- 単一ターンでの並列呼び出しや、複数ターンにわたる逐次的な関数呼び出し（コンポジション）をサポートしている。
+- 会議のスケジュール設定、外部情報の取得、グラフ生成など、多様なユースケースに対応可能である。
 
-### S02acda6d -
+### S02acda6d Structured outputs
 
-- GeminiモデルはJSONスキーマに従った構造化出力を生成可能で、予測可能かつ型安全な結果を得られる。
-- 構造化出力は、テキストからのデータ抽出、カテゴリ分類、エージェントのツールやAPIへの入力生成に適している。
+- GeminiモデルはJSONスキーマを指定することで、予測可能で型安全な構造化出力を生成できる。
+- 構造化出力は、テキストからのデータ抽出、分類、およびエージェントのツール利用における入力生成に有効である。
 - Google GenAI SDKでは、PythonのPydanticやJavaScriptのZodを使用してスキーマを定義できる。
-- REST APIや各言語のSDKを通じて、複雑なネスト構造や再帰的なデータ構造の定義にも対応している。
-- anyOfやenumを使用することで、条件付きのスキーマや分類に基づいた柔軟な出力構造を構築できる。
-- 構造化出力は、非構造化テキストから特定の情報を正確に抽出するプロセスを簡略化する。
+- REST APIや各言語のSDKを通じて、複雑なネスト構造や条件付きスキーマ（anyOfなど）をモデルに適用可能である。
+- 構造化出力を用いることで、非構造化データから特定の情報を正確に抽出・変換できる。
+- 特定の決定や分類タスクには、Gemini Decision 2モデルとDecisions APIの利用が推奨される。
 
 ### S0baffed4 [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models
 
@@ -76,30 +76,30 @@
 
 ### S27569f90 Building Reliable Agents with Memory and Compaction
 
-- AIエージェントの信頼性を高めるため、コンテキストの圧縮（Compaction）とメモリ（Memory）の活用が推奨される。
-- コンテキスト圧縮は、長時間の会話において必要な状態を保持しつつ、コンテキストサイズを削減する。
-- メモリ機能は、過去の実行から得られたワークフローの教訓を将来のタスクに再利用するために使用される。
-- エージェントはサンドボックス環境でファイルシステムやシェルツールを使い、証拠の調査や成果物の作成を行う。
-- 構造化されたマニフェストファイルを用いることで、エージェントは効率的にドキュメントを管理・参照できる。
-- 最終的な成果物（メモなど）は、推論結果を保持しつつ、根拠となる証拠を明示する役割を果たす。
+- AIエージェントの信頼性を高めるために、メモリとコンパクション（圧縮）という2つの主要なプリミティブが活用される。
+- コンパクションは、長時間の会話においてコンテキストウィンドウを効率的に管理し、必要な状態を維持するために使用される。
+- メモリは、過去の実行から得られたワークフローの教訓やパターンを蓄積し、将来のタスク実行に再利用することを可能にする。
+- エージェントはサンドボックス環境で動作し、ファイルシステムやシェルツールを通じて証拠の調査や成果物の作成を行う。
+- 調査結果の信頼性を担保するため、エージェントは推測を避け、証拠に基づいた引用を含む構造化されたメモを作成する。
+- メモリとコンパクションは、調査の結論そのものではなく、作業状態の維持やプロセス改善のために使い分ける必要がある。
 
 ### Se3db65cd Context Engineering for Personalization - State Management with Long-Term Memory Notes
 
-- AIエージェントのパーソナライズには、状態管理と長期記憶の統合が不可欠である。
-- 状態ベースのメモリは、構造化されたプロファイルと非構造化のメモを組み合わせることで、一貫した推論を可能にする。
-- メモリはユーザーレベル（グローバル）とセッションレベルに分け、必要に応じて情報を昇格・統合する。
-- メモリの蒸留（抽出）と統合（整理・重複排除）のプロセスにより、エージェントの記憶を最新かつ正確に保つ。
-- コンテキストのトリミング時にも重要なメモリを再注入することで、長期的な一貫性を維持する。
-- メモリ設計は、人間がタスク遂行時に保持する情報に基づき、タスクの関連性を重視して構築する。
+- AIエージェントのパーソナライズには、モデルの作業メモリを管理するコンテキストエンジニアリングが重要である。
+- RunContextWrapperを使用して、セッション間で永続化される構造化された状態オブジェクトを定義できる。
+- メモリは、恒久的な「グローバルメモリ」と一時的な「セッションメモリ」に分けて管理することで効率化する。
+- 状態ベースのメモリは、検索ベースよりも一貫性のある推論や矛盾の解決に適している。
+- メモリのライフサイクルは、実行中の抽出（蒸留）、終了後の統合（コンソリデーション）、開始時の注入というプロセスで行う。
+- 不要な情報の削除（忘却）や重複排除を適切に行うことで、メモリの肥大化と品質低下を防ぐ必要がある。
 
 ### Se9560889 What is the Model Context Protocol (MCP)? - Model Context Protocol
 
 - MCP（Model Context Protocol）は、AIアプリケーションと外部システムを接続するためのオープンソースの標準規格である。
 - USB-Cのように、AIがデータソースやツールへ接続するための標準化されたインターフェースを提供する。
 - AIエージェントがカレンダーやデータベース、開発ツールなどの外部リソースにアクセスし、タスクを実行可能にする。
-- 開発者はMCPを利用することで、AIアプリケーションやエージェントの統合や開発の複雑さを軽減できる。
-- ClaudeやChatGPT、Visual Studio Codeなど、幅広いクライアントやサーバーでサポートされている。
-- MCPサーバーを構築してデータやツールを公開したり、MCPクライアントを開発して外部システムと連携させたりできる。
+- 開発者はMCPを利用することで、AIアプリケーションやエージェントの統合にかかる複雑さと開発時間を削減できる。
+- ClaudeやChatGPT、Visual Studio Codeなど、幅広いAIクライアントや開発ツールがMCPをサポートしている。
+- MCPは、AIがユーザーの代わりに情報を取得し、アクションを実行する能力を向上させることを目的としている。
 
 ### S0072654d A Practical Guide to Building AI Agents \| OpenAI
 

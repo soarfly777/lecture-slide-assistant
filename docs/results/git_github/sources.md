@@ -1,6 +1,6 @@
 # 出典一覧: GitとGitHubの使い方
 
-- 出力日: 2026-12-13
+- 出力日: 2026-12-19
 - 本ファイルは出典のメタデータと言い換えた要点のみを含み、情報源の本文は含まない
 - 鮮度の判定: 公開日・内容の日付・更新日(metaのみ)のうち最も新しい日から365日以内なら ok、超えれば stale、日付がなければ unknown
 
@@ -15,17 +15,17 @@
 
 | ID | タイトル | URL | 種別 | 鮮度 | 公開日 | 更新日 | 判定の基準日 | 取得日時(UTC) | 関連度 | 注意 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Sc32220dc | About Git - GitHub Docs | https://docs.github.com/en/get-started/using-git/about-git | primary | unknown | - | - | - | 2026-12-12T22:52:39+00:00 | 5 | 日付不明のため講師が確認 |
-| S30b8b8ea | Creating a pull request from a fork - GitHub Docs | https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork | primary | unknown | - | - | - | 2026-12-13T01:09:27+00:00 | 5 | 日付不明のため講師が確認 |
-| S9d3aa764 | Forks - GitHub Docs | https://docs.github.com/en/pull-requests/reference/forks | primary | unknown | - | - | - | 2026-12-13T00:26:30+00:00 | 4 | 日付不明のため講師が確認 |
-| S4a985ca0 | Pull requests - GitHub Docs | https://docs.github.com/en/pull-requests/reference/pull-requests | primary | unknown | - | - | - | 2026-12-13T00:26:25+00:00 | 5 | 日付不明のため講師が確認 |
-| Sca224e67 | About repositories - GitHub Docs | https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories | primary | unknown | - | - | - | 2026-12-13T00:26:20+00:00 | 5 | 日付不明のため講師が確認 |
-| S381644c8 | Git - Plumbing and Porcelain | https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain | primary | unknown | - | - | - | 2026-12-13T01:09:21+00:00 | 5 | 日付不明のため講師が確認 |
-| S089dc8e3 | Git - git-add Documentation | https://git-scm.com/docs/git-add | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-13T01:09:20+00:00 | 3 | - |
-| S04568e1e | Git - git-branch Documentation | https://git-scm.com/docs/git-branch | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-12T22:52:38+00:00 | 3 | - |
-| S7bdc82aa | Git - git-clone Documentation | https://git-scm.com/docs/git-clone | primary | ok | 2026-04-20 | - | 2026-04-20 | 2026-12-13T00:26:04+00:00 | 3 | - |
-| Se8f97fdd | Git - git-commit Documentation | https://git-scm.com/docs/git-commit | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-13T00:26:01+00:00 | 3 | - |
-| Se5fb1220 | Git - git-push Documentation | https://git-scm.com/docs/git-push | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-13T00:26:09+00:00 | 3 | - |
+| Sc32220dc | About Git - GitHub Docs | https://docs.github.com/en/get-started/using-git/about-git | primary | unknown | - | - | - | 2026-12-19T07:25:48+00:00 | 5 | 日付不明のため講師が確認 |
+| S30b8b8ea | Creating a pull request from a fork - GitHub Docs | https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork | primary | unknown | - | - | - | 2026-12-19T07:25:56+00:00 | 5 | 日付不明のため講師が確認 |
+| S9d3aa764 | Forks - GitHub Docs | https://docs.github.com/en/pull-requests/reference/forks | primary | unknown | - | - | - | 2026-12-19T07:25:54+00:00 | 4 | 日付不明のため講師が確認 |
+| S4a985ca0 | Pull requests - GitHub Docs | https://docs.github.com/en/pull-requests/reference/pull-requests | primary | unknown | - | - | - | 2026-12-19T07:25:52+00:00 | 5 | 日付不明のため講師が確認 |
+| Sca224e67 | About repositories - GitHub Docs | https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories | primary | unknown | - | - | - | 2026-12-19T07:25:49+00:00 | 5 | 日付不明のため講師が確認 |
+| S381644c8 | Git - Plumbing and Porcelain | https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain | primary | unknown | - | - | - | 2026-12-19T07:25:55+00:00 | 5 | 日付不明のため講師が確認 |
+| S089dc8e3 | Git - git-add Documentation | https://git-scm.com/docs/git-add | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-19T07:25:54+00:00 | 3 | - |
+| S04568e1e | Git - git-branch Documentation | https://git-scm.com/docs/git-branch | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-19T07:25:44+00:00 | 3 | - |
+| S7bdc82aa | Git - git-clone Documentation | https://git-scm.com/docs/git-clone | primary | ok | 2026-04-20 | - | 2026-04-20 | 2026-12-19T07:25:45+00:00 | 3 | - |
+| Se8f97fdd | Git - git-commit Documentation | https://git-scm.com/docs/git-commit | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-19T07:25:44+00:00 | 3 | - |
+| Se5fb1220 | Git - git-push Documentation | https://git-scm.com/docs/git-push | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-19T07:25:47+00:00 | 3 | - |
 
 ## 要点(言い換え)
 
@@ -70,9 +70,9 @@
 - リポジトリはコードやファイル、その変更履歴を保存するGitHubの基本単位である。
 - ブランチはメインのコードに影響を与えずに並行して作業を行うための機能である。
 - フォークは既存のリポジトリをコピーして、自分用のリポジトリを作成する仕組みである。
-- プルリクエストは、あるブランチの変更を別のブランチに統合するよう提案する機能である。
-- マージは、あるブランチの変更を別のブランチに適用する操作を指す。
+- プルリクエストは、あるブランチの変更を別のブランチへ統合するよう提案する機能である。
 - リポジトリは公開範囲をパブリックまたはプライベートに設定でき、権限管理が可能である。
+- GitHubではIssueやプロジェクト管理機能を用いて、共同作業やタスク管理が行える。
 
 ### S381644c8 Git - Plumbing and Porcelain
 
