@@ -31,6 +31,7 @@ queries = [
 exclude_url_patterns = [
     '/contributing/',
     '^https://git-scm\.com/book/',
+    '^https://git-scm\.com/docs/[^/]+\.html$',
 ]
 archived_url_patterns = ['/docs/[^/]+/\d+\.\d+(\.\d+)?/?$']
 

@@ -28,6 +28,7 @@ exclude_url_patterns = [
     '^https://community\.openai\.com/',
     '^https://([a-z0-9-]+\.)?openai\.com/',
     '^https://([a-z0-9-]+\.)?anthropic\.com/',
+    '^https://ar5iv\.',
     '/pdf/',
     '\.pdf$',
 ]
