@@ -8,7 +8,7 @@
 
 - 出典数: 14
 - 一次情報の割合: 14/14 (100%)
-- 鮮度: ok 10 / stale 0 / unknown 4 / archived_version 0
+- 鮮度: ok 9 / stale 0 / unknown 5 / archived_version 0
 - 指示らしい文面を検出した出典: 0
 
 ## 一覧
@@ -16,11 +16,11 @@
 | ID | タイトル | URL | 種別 | 鮮度 | 公開日 | 更新日 | 判定の基準日 | 取得日時(UTC) | 関連度 | 注意 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Sc32220dc | About Git - GitHub Docs | https://docs.github.com/en/get-started/using-git/about-git | primary | unknown | - | - | - | 2026-12-20T12:27:24+00:00 | 5 | 日付不明のため講師が確認 |
+| S803899dd | Quickstart for pull requests - GitHub Docs | https://docs.github.com/en/pull-requests/get-started/pull-request-quickstart | primary | unknown | - | - | - | 2026-12-20T12:41:45+00:00 | 5 | 日付不明のため講師が確認 |
 | S9d3aa764 | Forks - GitHub Docs | https://docs.github.com/en/pull-requests/reference/forks | primary | unknown | - | - | - | 2026-12-20T12:27:40+00:00 | 4 | 日付不明のため講師が確認 |
 | S4a985ca0 | Pull requests - GitHub Docs | https://docs.github.com/en/pull-requests/reference/pull-requests | primary | unknown | - | - | - | 2026-12-20T12:27:34+00:00 | 5 | 日付不明のため講師が確認 |
 | Sca224e67 | About repositories - GitHub Docs | https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories | primary | unknown | - | - | - | 2026-12-20T12:27:29+00:00 | 5 | 日付不明のため講師が確認 |
 | S089dc8e3 | Git - git-add Documentation | https://git-scm.com/docs/git-add | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:26:46+00:00 | 3 | - |
-| S62a810a0 | Git - git-add Documentation | https://git-scm.com/docs/git-add.html | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:27:49+00:00 | 3 | - |
 | S04568e1e | Git - git-branch Documentation | https://git-scm.com/docs/git-branch | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:26:48+00:00 | 3 | - |
 | S7bdc82aa | Git - git-clone Documentation | https://git-scm.com/docs/git-clone | primary | ok | 2026-04-20 | - | 2026-04-20 | 2026-12-20T12:26:59+00:00 | 3 | - |
 | Se8f97fdd | Git - git-commit Documentation | https://git-scm.com/docs/git-commit | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-20T12:26:53+00:00 | 3 | - |
@@ -40,6 +40,15 @@
 - GitHubはGitリポジトリをホストするプラットフォームで、プルリクエストを通じて変更の提案、議論、コードレビューを行う。
 - フォークは他人のプロジェクトを自分のアカウントにコピーする機能で、元のプロジェクトに影響を与えずに変更を加え、プルリクエストで貢献できる。
 - GitHubでの開発フローは、ブランチ作成、変更のコミット、プルリクエストの作成、そして全員の合意後のマージという手順が基本である。
+
+### S803899dd Quickstart for pull requests - GitHub Docs
+
+- プルリクエストは、メインのコードベースに変更を反映させる前にレビューを受けるための仕組みである。
+- 書き込み権限がないリポジトリに変更を加える場合は、まずフォークを作成して作業を行う必要がある。
+- 作業はメインブランチから分離した新しいブランチを作成し、そこで行うのが基本である。
+- コミットは変更内容を記録するスナップショットであり、意味のある単位で頻繁に行うことが推奨される。
+- プルリクエスト作成後、レビューを受けて修正を行い、承認が得られたらメインブランチへマージする。
+- GitHubのWebサイト上での操作だけでなく、GitHub CLIツールを使用したコマンド操作も可能である。
 
 ### S9d3aa764 Forks - GitHub Docs
 
@@ -76,15 +85,6 @@
 - git add -pを使用すると、変更の一部のみを対話的に選択してステージングできる。
 - git statusコマンドで、どのファイルがステージングされているかを確認できる。
 - git addはデフォルトでは無視されたファイルを追加しないが、--forceオプションで強制的に追加可能である。
-
-### S62a810a0 Git - git-add Documentation
-
-- git addコマンドは、作業ディレクトリの変更内容をインデックス（ステージングエリア）に追加するために使用する。
-- インデックスは、次回のコミットに含まれる内容を準備するための場所である。
-- git commitを実行すると、インデックスにステージングされた変更のみが記録される。
-- git add -pを使用すると、変更の一部だけを対話的に選択してステージングできる。
-- git statusコマンドで、ステージングされたファイルや変更内容の要約を確認できる。
-- git addはデフォルトでは無視対象のファイルを追加しないが、--forceオプションで強制的に追加可能である。
 
 ### S04568e1e Git - git-branch Documentation
 

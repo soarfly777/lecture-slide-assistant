@@ -8,7 +8,7 @@
 
 - 出典数: 12
 - 一次情報の割合: 12/12 (100%)
-- 鮮度: ok 5 / stale 3 / unknown 4 / archived_version 0
+- 鮮度: ok 6 / stale 3 / unknown 3 / archived_version 0
 - 指示らしい文面を検出した出典: 2
 
 ## 一覧
@@ -17,12 +17,12 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | S0ccb91dd | Function calling with the Gemini API | https://aistudio.google.com/docs/function-calling.md | primary | unknown | - | - | - | 2026-12-20T12:25:30+00:00 | 4 | 日付不明のため講師が確認、agent_directed_text |
 | S02acda6d | Structured outputs | https://aistudio.google.com/docs/structured-output.md | primary | unknown | - | - | - | 2026-12-20T12:25:34+00:00 | 3 | 日付不明のため講師が確認、agent_directed_text |
-| S2ece8705 | [2604.14228] Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://ar5iv.labs.arxiv.org/html/2604.14228 | primary | unknown | - | - | - | 2026-12-20T12:26:08+00:00 | 5 | 日付不明のため講師が確認 |
 | S0baffed4 | [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models | https://arxiv.org/abs/2210.03629 | primary | stale | 2022-10-06 | - | 2022-10-06 | 2026-12-20T12:25:43+00:00 | 5 | 1年以上前の情報 |
 | S6cdbc9a6 | [2304.03442] Generative Agents: Interactive Simulacra of Human Behavior | https://arxiv.org/abs/2304.03442 | primary | stale | 2023-04-07 | - | 2023-04-07 | 2026-12-20T12:25:58+00:00 | 4 | 1年以上前の情報 |
 | Sa7bf3f1e | [2310.08560] MemGPT: Towards LLMs as Operating Systems | https://arxiv.org/abs/2310.08560 | primary | stale | 2023-10-12 | - | 2023-10-12 | 2026-12-20T12:26:02+00:00 | 5 | 1年以上前の情報 |
 | S0ea09a0f | InfMem: Learning System-2 Memory Control for Long-Context Agent | https://arxiv.org/html/2602.02704v1 | primary | ok | 2026-02 | - | 2026-02-01 | 2026-12-20T12:26:12+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
 | S814d74c0 | Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems | https://arxiv.org/html/2604.14228v1 | primary | ok | 2026-04 | - | 2026-04-01 | 2026-12-20T12:25:47+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
+| S2e64b5b5 | FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast | https://arxiv.org/html/2605.16233v1 | primary | ok | 2026-05 | - | 2026-05-01 | 2026-12-20T12:41:31+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
 | Sb80c5b3e | Understanding Stage-Wise Utility-Risk Trade-offs in LLM Agent Memory | https://arxiv.org/html/2608.30177v1 | primary | ok | 2026-08 | - | 2026-08-01 | 2026-12-20T12:26:22+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
 | S0c7e6f81 | Grounding Agent Memory: Environment-Probing Curation for Enterprise Agents | https://arxiv.org/html/2609.11060v1 | primary | ok | 2026-09 | - | 2026-09-01 | 2026-12-20T12:25:53+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
 | S4c6ef880 | Who Schedules Agent Memory? A Sidecar Approach to Long-Horizon Tasks | https://arxiv.org/html/2611.00779 | primary | ok | 2026-11 | - | 2026-11-01 | 2026-12-20T12:26:18+00:00 | 5 | 公開日は年月のみ(arXiv IDから推定) |
@@ -47,15 +47,6 @@
 - REST APIや各言語のSDKを通じて、複雑なネスト構造や条件付きスキーマ（anyOfなど）をモデルに適用可能である。
 - 構造化出力を用いることで、非構造化データから特定の情報を正確に抽出・変換できる。
 - 特定の決定や分類タスクには、Gemini Decision 2モデルとDecisions APIの利用が推奨される。
-
-### S2ece8705 [2604.14228] Dive into Claude Code: The Design Space of Today’s and Future AI Agent Systems
-
-- Claude Codeは、ユーザーの代わりにシェルコマンド実行やファイル編集を行うエージェント型コーディングツールである。
-- システムの中心は、モデルの呼び出し、ツール実行、結果の評価を繰り返すwhileループ構造である。
-- 安全性を確保するため、デフォルトで拒否する「deny-first」ルールや、複数の防御層を組み合わせた設計が採用されている。
-- コンテキストウィンドウの制限を管理するため、5段階の圧縮パイプライン（予算削減、スニップ、マイクロコンパクト等）が実装されている。
-- ツール利用や外部サービス連携には、MCP（Model Context Protocol）やプラグイン、フックなどの拡張メカニズムが活用されている。
-- モデルの推論と実行環境を分離し、モデルが直接ファイルシステムを操作できないようにすることでセキュリティを担保している。
 
 ### S0baffed4 [2210.03629] ReAct: Synergizing Reasoning and Acting in Language Models
 
@@ -101,6 +92,15 @@
 - モデルはツール使用プロトコルを通じてのみ外部と対話し、推論と実行環境を分離することで安全性を確保している。
 - 拡張機能としてMCP、プラグイン、スキル、フックを備え、柔軟なツール統合と機能拡張を実現している。
 - タスク完了までループを継続する停止条件を持ち、人間による承認や介入を前提とした設計となっている。
+
+### S2e64b5b5 FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast
+
+- FORGEは、勾配更新を行わずにLLMエージェントのメモリを自己進化させる、集団ベースのプロトコルである。
+- 反射エージェントが失敗した試行を分析し、ルールや例示といった知識アーティファクトを生成してメモリに注入する。
+- 集団内の全インスタンス間で最も優れたメモリを共有する「チャンピオン放送」が、性能向上と安定化に不可欠である。
+- 卒業基準を設けることで、収束したエージェントを固定し、計算リソースを節約しつつ性能低下を防ぐ。
+- CybORG CAGE-2環境での実験において、ゼロショットや単一ストリームのReflexion手法を大幅に上回る性能を示した。
+- メモリ表現として「例示」は高い性能を、「ルール」はコスト効率と信頼性のバランスに優れる結果となった。
 
 ### Sb80c5b3e Understanding Stage-Wise Utility-Risk Trade-offs in LLM Agent Memory
 
