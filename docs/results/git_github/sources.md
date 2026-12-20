@@ -1,31 +1,34 @@
 # 出典一覧: GitとGitHubの使い方
 
-- 出力日: 2026-12-19
+- 出力日: 2026-12-20
 - 本ファイルは出典のメタデータと言い換えた要点のみを含み、情報源の本文は含まない
 - 鮮度の判定: 公開日・内容の日付・更新日(metaのみ)のうち最も新しい日から365日以内なら ok、超えれば stale、日付がなければ unknown
 
 ## 集計
 
-- 出典数: 11
-- 一次情報の割合: 11/11 (100%)
-- 鮮度: ok 5 / stale 0 / unknown 6 / archived_version 0
+- 出典数: 14
+- 一次情報の割合: 14/14 (100%)
+- 鮮度: ok 10 / stale 0 / unknown 4 / archived_version 0
 - 指示らしい文面を検出した出典: 0
 
 ## 一覧
 
 | ID | タイトル | URL | 種別 | 鮮度 | 公開日 | 更新日 | 判定の基準日 | 取得日時(UTC) | 関連度 | 注意 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Sc32220dc | About Git - GitHub Docs | https://docs.github.com/en/get-started/using-git/about-git | primary | unknown | - | - | - | 2026-12-19T07:25:48+00:00 | 5 | 日付不明のため講師が確認 |
-| S30b8b8ea | Creating a pull request from a fork - GitHub Docs | https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork | primary | unknown | - | - | - | 2026-12-19T07:25:56+00:00 | 5 | 日付不明のため講師が確認 |
-| S9d3aa764 | Forks - GitHub Docs | https://docs.github.com/en/pull-requests/reference/forks | primary | unknown | - | - | - | 2026-12-19T07:25:54+00:00 | 4 | 日付不明のため講師が確認 |
-| S4a985ca0 | Pull requests - GitHub Docs | https://docs.github.com/en/pull-requests/reference/pull-requests | primary | unknown | - | - | - | 2026-12-19T07:25:52+00:00 | 5 | 日付不明のため講師が確認 |
-| Sca224e67 | About repositories - GitHub Docs | https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories | primary | unknown | - | - | - | 2026-12-19T07:25:49+00:00 | 5 | 日付不明のため講師が確認 |
-| S381644c8 | Git - Plumbing and Porcelain | https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain | primary | unknown | - | - | - | 2026-12-19T07:25:55+00:00 | 5 | 日付不明のため講師が確認 |
-| S089dc8e3 | Git - git-add Documentation | https://git-scm.com/docs/git-add | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-19T07:25:54+00:00 | 3 | - |
-| S04568e1e | Git - git-branch Documentation | https://git-scm.com/docs/git-branch | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-19T07:25:44+00:00 | 3 | - |
-| S7bdc82aa | Git - git-clone Documentation | https://git-scm.com/docs/git-clone | primary | ok | 2026-04-20 | - | 2026-04-20 | 2026-12-19T07:25:45+00:00 | 3 | - |
-| Se8f97fdd | Git - git-commit Documentation | https://git-scm.com/docs/git-commit | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-19T07:25:44+00:00 | 3 | - |
-| Se5fb1220 | Git - git-push Documentation | https://git-scm.com/docs/git-push | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-19T07:25:47+00:00 | 3 | - |
+| Sc32220dc | About Git - GitHub Docs | https://docs.github.com/en/get-started/using-git/about-git | primary | unknown | - | - | - | 2026-12-20T12:27:24+00:00 | 5 | 日付不明のため講師が確認 |
+| S9d3aa764 | Forks - GitHub Docs | https://docs.github.com/en/pull-requests/reference/forks | primary | unknown | - | - | - | 2026-12-20T12:27:40+00:00 | 4 | 日付不明のため講師が確認 |
+| S4a985ca0 | Pull requests - GitHub Docs | https://docs.github.com/en/pull-requests/reference/pull-requests | primary | unknown | - | - | - | 2026-12-20T12:27:34+00:00 | 5 | 日付不明のため講師が確認 |
+| Sca224e67 | About repositories - GitHub Docs | https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories | primary | unknown | - | - | - | 2026-12-20T12:27:29+00:00 | 5 | 日付不明のため講師が確認 |
+| S089dc8e3 | Git - git-add Documentation | https://git-scm.com/docs/git-add | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:26:46+00:00 | 3 | - |
+| S62a810a0 | Git - git-add Documentation | https://git-scm.com/docs/git-add.html | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:27:49+00:00 | 3 | - |
+| S04568e1e | Git - git-branch Documentation | https://git-scm.com/docs/git-branch | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:26:48+00:00 | 3 | - |
+| S7bdc82aa | Git - git-clone Documentation | https://git-scm.com/docs/git-clone | primary | ok | 2026-04-20 | - | 2026-04-20 | 2026-12-20T12:26:59+00:00 | 3 | - |
+| Se8f97fdd | Git - git-commit Documentation | https://git-scm.com/docs/git-commit | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-20T12:26:53+00:00 | 3 | - |
+| S478a5325 | Git - git-merge Documentation | https://git-scm.com/docs/git-merge | primary | ok | 2026-04-20 | - | 2026-04-20 | 2026-12-20T12:27:03+00:00 | 3 | - |
+| S71b37d17 | Git - git-pull Documentation | https://git-scm.com/docs/git-pull | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-20T12:27:08+00:00 | 3 | - |
+| Se5fb1220 | Git - git-push Documentation | https://git-scm.com/docs/git-push | primary | ok | 2026-06-29 | - | 2026-06-29 | 2026-12-20T12:27:14+00:00 | 3 | - |
+| S3b07e837 | Git - git-status Documentation | https://git-scm.com/docs/git-status | primary | ok | 2026-02-02 | - | 2026-02-02 | 2026-12-20T12:27:18+00:00 | 3 | - |
+| Sd2ff11b2 | Git - gitdatamodel Documentation | https://git-scm.com/docs/gitdatamodel | primary | ok | 2026-09-28 | - | 2026-09-28 | 2026-12-20T12:27:43+00:00 | 3 | - |
 
 ## 要点(言い換え)
 
@@ -37,15 +40,6 @@
 - GitHubはGitリポジトリをホストするプラットフォームで、プルリクエストを通じて変更の提案、議論、コードレビューを行う。
 - フォークは他人のプロジェクトを自分のアカウントにコピーする機能で、元のプロジェクトに影響を与えずに変更を加え、プルリクエストで貢献できる。
 - GitHubでの開発フローは、ブランチ作成、変更のコミット、プルリクエストの作成、そして全員の合意後のマージという手順が基本である。
-
-### S30b8b8ea Creating a pull request from a fork - GitHub Docs
-
-- フォークしたリポジトリから元のリポジトリへ変更を提案するためにプルリクエストを作成する。
-- プルリクエスト作成前に、対象のリポジトリをフォークし、自身のフォーク内のブランチに変更をプッシュしておく必要がある。
-- プルリクエスト作成時は、マージ先のベースブランチと、変更が含まれる自身のフォーク内の比較ブランチを指定する。
-- プルリクエスト作成時に「Allow edits from maintainers」を選択すると、管理者が変更を加えられるようになる。
-- GitHub Actionsを含むフォークでは、管理者にシークレットへのアクセス権を与える可能性があるため注意が必要である。
-- プルリクエストは通常の作成のほか、レビュー待ちの状態を示すドラフトとして作成することも可能である。
 
 ### S9d3aa764 Forks - GitHub Docs
 
@@ -74,15 +68,6 @@
 - リポジトリは公開範囲をパブリックまたはプライベートに設定でき、権限管理が可能である。
 - GitHubではIssueやプロジェクト管理機能を用いて、共同作業やタスク管理が行える。
 
-### S381644c8 Git - Plumbing and Porcelain
-
-- Gitはコンテンツ指向のファイルシステムを基盤とし、その上にバージョン管理システムのインターフェースが構築されている。
-- Gitのコマンドは、日常的に使用する「Porcelain」コマンドと、低レベルな処理を行う「Plumbing」コマンドに分類される。
-- リポジトリの初期化時に作成される.gitディレクトリには、設定ファイルやオブジェクト、ブランチやタグの参照情報が格納される。
-- HEADファイルは現在チェックアウトしているブランチを指し、indexファイルはステージングエリアの情報を保持する。
-- 本書はGitの基本的な使い方から、GitHubの活用方法、内部構造の仕組みまでを網羅的に解説している。
-- Gitの内部構造を理解することは、Gitの強力な機能を活用する上で重要である。
-
 ### S089dc8e3 Git - git-add Documentation
 
 - git addコマンドは、作業ディレクトリの変更内容をインデックス（ステージングエリア）に追加するために使用される。
@@ -91,6 +76,15 @@
 - git add -pを使用すると、変更の一部のみを対話的に選択してステージングできる。
 - git statusコマンドで、どのファイルがステージングされているかを確認できる。
 - git addはデフォルトでは無視されたファイルを追加しないが、--forceオプションで強制的に追加可能である。
+
+### S62a810a0 Git - git-add Documentation
+
+- git addコマンドは、作業ディレクトリの変更内容をインデックス（ステージングエリア）に追加するために使用する。
+- インデックスは、次回のコミットに含まれる内容を準備するための場所である。
+- git commitを実行すると、インデックスにステージングされた変更のみが記録される。
+- git add -pを使用すると、変更の一部だけを対話的に選択してステージングできる。
+- git statusコマンドで、ステージングされたファイルや変更内容の要約を確認できる。
+- git addはデフォルトでは無視対象のファイルを追加しないが、--forceオプションで強制的に追加可能である。
 
 ### S04568e1e Git - git-branch Documentation
 
@@ -119,6 +113,24 @@
 - git commit --amendを使用すると、直前のコミットを修正して新しいコミットに置き換えることができる。
 - コミットの作成時には、pre-commitなどのフックが実行され、処理を自動化または制限できる。
 
+### S478a5325 Git - git-merge Documentation
+
+- git mergeコマンドは、異なる開発履歴を現在のブランチに統合するために使用される。
+- マージには、ブランチのポインタを移動させるだけの「早送り（fast-forward）」と、統合用のコミットを作成する「真のマージ」がある。
+- マージ中に競合が発生した場合、自動解決できない箇所は手動で修正し、git addとgit commit（またはgit merge --continue）を行う必要がある。
+- マージ作業を中断して開始前の状態に戻すには、git merge --abortコマンドが利用できる。
+- デフォルトのマージ戦略は「ort」であり、3方向マージアルゴリズムを用いて変更を統合する。
+- マージ実行前には、作業中の変更をコミットまたはスタッシュ（退避）しておくことが推奨される。
+
+### S71b37d17 Git - git-pull Documentation
+
+- git-pullコマンドは、リモートリポジトリから変更を取得し、現在のブランチに統合する機能を持つ。
+- 統合方法には、デフォルトのfast-forward更新のほか、rebaseやmerge、squashを選択できる。
+- リモートリポジトリの指定にはURLまたはリモート名を使用し、特定のブランチやタグを指定して取得可能。
+- マージ時に競合が発生した場合、git merge --abortやgit rebase --abortで中断できる。
+- サブモジュールの更新や、GPG署名の検証、ログの記録など、詳細なオプション設定が可能。
+- git-pullは内部でgit-fetchを実行し、その後に指定された方法で現在のブランチへ統合を行う。
+
 ### Se5fb1220 Git - git-push Documentation
 
 - git pushコマンドは、ローカルリポジトリのブランチやタグなどの変更をリモートリポジトリへ送信し、同期するために使用する。
@@ -127,3 +139,21 @@
 - デフォルトでは、現在のブランチと名前が一致するリモートブランチへプッシュが行われる。
 - 強制的なプッシュ（--force）はリモートの履歴を上書きする可能性があるため注意が必要であり、安全な代替として--force-with-leaseが推奨される。
 - アップストリーム（追跡ブランチ）を設定することで、引数なしのgit pushやgit pullが簡便に行えるようになる。
+
+### S3b07e837 Git - git-status Documentation
+
+- git statusコマンドは、作業ツリーとインデックス、およびHEADコミットとの差分を表示するツールである。
+- 変更されたファイルや追跡されていないファイルの状態を、人間が読みやすい形式やスクリプト解析用の形式で出力できる。
+- インデックスに追加された変更や、まだステージングされていない変更を区別して確認することが可能である。
+- 大規模なリポジトリでは、追跡されていないファイルの検索に時間がかかる場合があり、キャッシュ機能などで最適化できる。
+- サブモジュールの状態や、マージ競合が発生しているファイルの状況も詳細に把握できる。
+- 出力形式には、デフォルトのロングフォーマットのほか、機械可読なポーセリンフォーマット（v1, v2）が用意されている。
+
+### Sd2ff11b2 Git - gitdatamodel Documentation
+
+- Gitはコミット、ツリー、ブロブ、タグという4種類のオブジェクトでデータを管理する。
+- コミットはリポジトリの特定時点の状態を記録し、親コミットや作成者情報などを含む。
+- ブランチは特定のコミットを指し示す名前であり、作業の履歴を追跡するために使用される。
+- インデックス（ステージングエリア）は、次のコミットに含まれるファイルの一覧を保持する。
+- リフレグ（reflog）はブランチやHEADの更新履歴を記録し、誤って失ったコミットの復旧に役立つ。
+- Gitのオブジェクトは一度作成されると変更されず、IDによって一意に識別される。
