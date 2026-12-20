@@ -4,18 +4,20 @@ audience = "第1回・第2回の内容を学んだ受講生(第3回)"
 keywords = ["ループ", "ツール", "メモリ", "構造化出力", "停止条件"]
 reference_files = ["第3回 講義資料.pdf"]
 slide_count = 30
-max_sources = 15
+max_sources = 12
 search_results_per_query = 4
 
-allowlist = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
-primary_domains = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "anthropic.com", "openai.com", "modelcontextprotocol.io"]
+allowlist = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "modelcontextprotocol.io"]
+primary_domains = ["arxiv.org", "ai.google.dev", "aistudio.google.com", "modelcontextprotocol.io"]
 seed_urls = [
-    "https://www.anthropic.com/research/building-effective-agents",
-    "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/",
     "https://ai.google.dev/gemini-api/docs/function-calling.md.txt",
     "https://ai.google.dev/gemini-api/docs/structured-output.md.txt",
     "https://modelcontextprotocol.io/docs/getting-started/intro",
     "https://arxiv.org/abs/2210.03629",
+    "https://arxiv.org/html/2604.14228v1",
+    "https://arxiv.org/html/2609.11060v1",
+    "https://arxiv.org/abs/2304.03442",
+    "https://arxiv.org/abs/2310.08560",
 ]
 queries = [
     "AI agent loop tool use official documentation",
@@ -24,6 +26,8 @@ queries = [
 ]
 exclude_url_patterns = [
     '^https://community\.openai\.com/',
+    '^https://([a-z0-9-]+\.)?openai\.com/',
+    '^https://([a-z0-9-]+\.)?anthropic\.com/',
     '/pdf/',
     '\.pdf$',
 ]
