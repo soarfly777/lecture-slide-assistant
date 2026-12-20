@@ -1,5 +1,5 @@
 # 設計書 PJT05 講義資料作成支援ツール
-版: v1.0(2026-12-20)。v0.2(12/13)からの変更は末尾の変更履歴に記載
+版: v1.0.1(2026-12-20)。v1.0(12/20)からの変更は末尾の変更履歴に記載
 
 ## 1. 課題の捉え方と重点
 - 3課題(調査と更新の負担 / 内容の正確さ / スライド作成の作業量)すべてに対応する。
@@ -35,14 +35,14 @@
 
 ## 4. モジュール構成(src/lsa/、フラット)
 - 実装済: config.py(題材設定、tomllib) / llm.py(Gemini標準API=generate_content、予算ガード、RPM制御、429再試行、応答キャッシュ) / budget.py /
-  safety.py(外部文章の隔離・検出) / fetch.py(robots.txt確認・取得) / search.py(Tavily) / sources.py(出典記録・鮮度) /
+  safety.py(外部文章の隔離・検出) / fetch.py(Fetcher。robots.txt確認・取得・ホスト別の間隔) / search.py(Tavily) / sources.py(出典記録・鮮度) /
   research.py(調査パイプライン) / report.py(出典一覧) / refdoc.py(参考資料PDFの読み込み、pypdf) / cli.py
 - 予定: outline.py / write.py / factcheck.py / build_pptx.py / render.py /
   visual_check.py(見た目検査。標準ライブラリ inspect と同名を避ける) / review_report.py(講師向け確認レポート R-2) /
   sandbox.py(O-3と評価の機械検証の共通基盤) / update.py(O-1)
 - 開発用(READMEで明記): ping.py / *_smoke.py / analyze_template*.py
 - 設定・データ: configs/topics/*.toml / configs/pricing.json / data/records/(コミット) / data/cache/(コミットしない) / docs/results/ / docs/source_policy.md / docs/evidence/targets.md
-- 整合性テスト: tests/test_consistency.py(題材設定、記録、出典一覧、環境変数、依存関係、追跡ファイル、CI、方針文書の許可ドメイン)
+- 整合性テスト: tests/test_consistency.py(題材設定、記録、出典一覧、環境変数、依存関係、追跡ファイル、CI、方針文書の許可ドメイン。設定と保存記録の食い違いも検出する)
 
 ## 5. データ仕様
 - SourceRecord(実装済): id, url, title, publisher, source_type(primary/secondary), published_at, modified_at, modified_source(meta/http_header),
@@ -50,7 +50,7 @@
   - 保存先: data/records/<題材ID>/sources.jsonl(メタデータと言い換えた要点のみ。本文は保存せずSHA-256のみ)
 - 取得ログ(実装済): data/records/<題材ID>/fetch_log.jsonl。url, final_url, fetched, robots(allowed/disallowed/unknown), result(recorded またはスキップ理由), logged_at(UTC)。直近の実行の結果を上書き。コミットする
   - スキップ理由: robots_disallowed / domain_not_allowed / http_xxx / bad_content_type / too_large / archived_version / duplicate_final_url / empty_text / llm_invalid_output / low_relevance
-- 情報源の利用方針(実装済): docs/source_policy.md。許可ドメインごとに、利用条件・取得方針・状態(確認済/要確認)。整合性テストで許可ドメインの記載漏れを検出
+- 情報源の利用方針(実装済): docs/source_policy.md。許可ドメインごとに、利用条件・取得方針・状態(確認済/要確認/取得しない)。整合性テストで許可ドメインの記載漏れを検出
 - 根拠ID(Evidence): 参考資料は「ref:<題材ID>:p<ページ>」、Web出典は「<出典ID>#<節>」。主張は根拠IDの一覧を持つ
   - 長い出典(30,000字を超えるページ)は節単位に分割し、主張ごとに関連する節だけをLLMに渡す。取得本文は data/cache に置き、コミットしない
   - 図が中心で文字が少ない参考資料のページ(診断で14ページ)は、まず文字のみで扱い、ページ画像をマルチモーダルで補うかは費用と効果を見て判断する(3-1b)
@@ -66,6 +66,7 @@
   - 日付が取れない出典は unknown とし、「日付不明のため講師が確認」を付ける
   - 旧版の判定は3層(URLパターン / 本文の版見出し / LLM)。どれかが真なら除外
 - 出典の鮮度が stale または unknown で、volatilityが high の主張は「古い可能性」として警告
+- 取得しない情報源(openai.com 系、anthropic.com、git-scm.com/book)の内容は根拠にしない。参考資料に同じ内容があれば参考資料を根拠にし、根拠が取れない主張は「確認できない」として講師の確認に回す
 - 評価: 10章
 
 ## 7. 講師が安心して使える設計と、外部情報のリスク(M-8)
@@ -73,7 +74,8 @@
 - 取得した外部文章は「データ」として扱い、中の指示には従わない。区切りで隔離し、不可視文字を除去し、出力はJSON仕様に限定し、取得文からツール実行はしない
 - 指示らしい文面は検出してログに残し、出典一覧の注意に出す(例: 公式ドキュメントに含まれるAIエージェント向けの案内)。Phase 3で、指示を含む入力でのテストを追加する
 - 転載禁止: 本文は言い換え、出典を示す。原文30字以上の一致は破棄。取得本文はコミットしない(data/cache は .gitignore)
-- robots.txt を毎回確認(取得不能は拒否)し、許可ドメイン・HTTPSのみ・リダイレクトも再確認する。利用規約は docs/source_policy.md で管理し、判断が難しい情報源は補助にとどめるか除外する(例: OpenAI系は、質問フォームの回答がなければ2027-01-08に除外)
+- robots.txt を毎回確認(取得不能は拒否)し、許可ドメイン・HTTPSのみ・リダイレクトも再確認する。同一ホストは1秒以上、arxiv.org は3秒以上の間隔を空ける
+- 利用規約は docs/source_policy.md で管理する。自動取得を禁じる条項があり公開ページが対象か判断が難しい情報源(openai.com 系、anthropic.com)と、ライセンス条件が Apache-2.0 の公開物と合うか判断が難しい情報源(git-scm.com の書籍)は、取得しない(運営の回答 2026-12-20: 判断が難しい場合は取得を控える)
 - 公式でない情報源(フォーラムなど)は除外。Playwright/Computer Useは使わない
 - 配布資料(テンプレート・参考資料)をLLMに送る処理は、有償プロジェクトの学習利用なし・ログ保存の無効化を確認したうえで行う(学習利用・ログの設定はREADMEと説明資料に証跡を載せる)
 
@@ -129,10 +131,12 @@
 ## 12. 未決事項
 - 正式版テンプレート(12月末配布)の対応表の再確認(第5週)
 - ラベル付け・判定に使う具体的なモデル(Phase 3開始時)と、Gemini APIの最新の仕様・価格の再確認
-- 方針文書の「要確認」ドメイン(git-scm.com、arxiv.org、anthropic.com、modelcontextprotocol.io)の利用条件の確認と、OpenAI系の扱い(1/8)
+- 取得しない情報源(openai.com 系、anthropic.com)の内容が必要になる主張の扱い(参考資料を根拠にし、取れない場合は確認できないとして講師確認に回す。Phase 3で運用を確認)
+- git-scm の /docs の関連度がすべて3(閾値ぎりぎり)。使う出典を関連度4以上に絞るかをPhase 3で検討
 - 評価セットの件数、画像化の方法、ページ画像の扱い(3-1b)
 
 ## 変更履歴
+- v1.0.1(2026-12-20): 運営の回答(判断が難しい場合は取得を控える)に基づき、openai.com 系・anthropic.com・git-scm の書籍を取得しない方針を7章・6章に反映。方針文書の状態に「取得しない」を追加し、未決事項を更新。fetch.py のホスト別間隔(arxiv.org は3秒以上)を反映
 - v1.0(2026-12-20): 取得ログ、方針文書、参考資料の読み込みを実装済みに更新。根拠ID・節分割・証拠管理を追加。目標水準の確定表(docs/evidence/targets.md)と、人手なしの評価方法・限界を10章に記載。R-1/R-2/O-1〜O-4の設計を11章に追加。Windowsでのネットワーク遮断の制約を踏まえたO-3の設計を明記。replayの限界を明記
 - v0.2(2026-12-13): コマンドと実行モードの必要条件を実装に合わせた。モジュール構成をフラットに修正し、report.py(出典一覧)と review_report.py(R-2)、visual_check.py に整理。
   SourceRecord、鮮度ルール、外部情報の扱い、RPM、台帳を実装に合わせた。取得ログとドメイン方針文書を追加。ラベル付けの方針を確定
