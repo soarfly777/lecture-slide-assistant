@@ -239,11 +239,20 @@ class Fetcher:
         return parser
 
     def _throttle(self, host: str) -> None:
+        slow_hosts = {"arxiv.org": 3.0}
+        interval = max(
+            [self.min_interval]
+            + [
+                seconds
+                for name, seconds in slow_hosts.items()
+                if host == name or host.endswith("." + name)
+            ]
+        )
         last = self._last_by_host.get(host)
         if last is not None:
             delta = self.clock() - last
-            if delta < self.min_interval:
-                self.sleep(self.min_interval - delta)
+            if delta < interval:
+                self.sleep(interval - delta)
         self._last_by_host[host] = self.clock()
 
     def _build_page(self, url, final_url, ctype, body, last_modified) -> FetchedPage:
