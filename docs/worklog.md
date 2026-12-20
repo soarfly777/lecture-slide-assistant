@@ -1,5 +1,5 @@
 # PJT05 作業ログ(講義資料作成支援ツール)
-最終更新: 2026-12-20 11:10
+最終更新: 2026-12-20 11:25
 
 
 ## 1. 基本情報
@@ -28,14 +28,13 @@
 - 重点: 正確さ > 調査負担 ≒ スライド作成。将来、業務・私用へ転用できる題材非依存の設計
 - 要件(12/19): 必須M-1〜M-11 / 推奨R-1,R-2 / 加点O-1〜O-4を目標。O-5,O-6は対象外。各機能の設計は docs/design.md 11章
   - 削減順(時間が足りない場合): O-1 → O-3 → R-1の画像入力LLM補正 → O-2を表と単純な図に限定 → 書き直しの繰り返し
-  - O-3: Windowsではネットワークを遮断できないため、通信を伴うサブコマンド(clone / fetch / pull / push など)は実行せず -h で確認のみ(設計書v1.0で明記)
+  - O-3: Windowsではネットワークを遮断できないため、通信を伴うサブコマンド(clone / fetch / pull / push など)は実行せず -h で確認のみ
 - LLM: Gemini(差し替え可能な抽象層)。生成は gemini-3.1-flash-lite(3.5 Flash Liteは別課題で使用中)。Bedrockは本案件で使用禁止(発注書 5・6章)
-  - 標準のGemini API(Generate Content)を使う。確認済(12/19): llm.py:66 の generate_content のみ(interactions は使っていない)
+  - 標準のGemini API(Generate Content)を使う。確認済(12/19): llm.py:66 の generate_content のみ
   - 公式ドキュメントのサンプルに新しいAPI(interactions)とモデル名(gemini-4-hydrogen、gemini-3.6-flash)が出ている → Phase 3の開始時に、モデル一覧・価格・APIを再確認する
 - ラベル付け・判定モデル(確定、12/13): 生成と同じ提供元(Google)の別モデル+誤り注入ラベルを基本。候補: gemini-3.6-flash(価格・利用可否はPhase 3開始時に確認)。限界は説明資料に記載
-- 評価方法(12/19、人手のラベルなし。詳細は設計書 10章): ①誤り注入 ②題材1のコマンド・オプションの機械検証(git <コマンド> -h 等) ③2モデルのラベル一致率(不一致は「確認不能」として除外し件数を報告) ④LLM-as-a-JudgeはAB/BA・3回以上で一貫性と位置バイアスを測る
-  - 人との一致(κ)は測れない。限界(同一提供元のモデル、注入誤りの検出しやすさ)は説明資料に明記
-  - 発注書4章の例は「自分で正誤を付けた評価セット」。例示のため代替可だが、人手なしを選んだ理由と限界を書く
+- 評価方法(人手のラベルなし。設計書 10章): ①誤り注入 ②題材1のコマンド・オプションの機械検証(git <コマンド> -h 等) ③2モデルのラベル一致率(不一致は「確認不能」として除外し件数を報告) ④LLM-as-a-JudgeはAB/BA・3回以上で一貫性と位置バイアスを測る
+  - 人との一致(κ)は測れない。限界(同一提供元のモデル、注入誤りの検出しやすさ)は説明資料に明記。発注書4章の例は「自分で正誤を付けた評価セット」。人手なしを選んだ理由と限界を書く
 - 目標水準(数値と根拠は docs/evidence/targets.md、設計書 10.1 に確定表):
   - 誤り検出: 再現率80%以上・誤検出率20%以下(下限は再現率70%)。判定モデル間 κ 0.6以上、位置バイアス 0.10未満
   - 出典: 付与率95%以上、出典が主張を支持する割合80%以上(下限70%)、一次情報70%以上。日付不明・1年超の出典は100%を確認要箇所に出す
@@ -43,13 +42,11 @@
   - 使いやすさ: PPTEval型(5段階)で Content・Design 3.3以上、Coherence 4.0以上、ベースライン比の勝率70%以上
   - 再現性: 3回再生成で検出率 ±10pt、枚数 ±3 / コスト: 1題材あたり30分以内、LLM 1.0 USD以下・150リクエスト以内、Tavily 100クレジット以内
   - 外部の根拠が弱い項目: 再現性、所要時間、1枚あたり文字数(利用場面から設定し、実測で妥当性を説明)
-- 価格(2026-12-12確認): 3.1 Flash-Lite 入力 0.25 / 出力 1.50 USD per 1M tokens(出力は思考トークン含む)。費用実績: 出典1ページの要約あたり約0.002〜0.004 USD、累計 0.103446 USD(12/19 16:29)
+- 価格(2026-12-12確認): 3.1 Flash-Lite 入力 0.25 / 出力 1.50 USD per 1M tokens(出力は思考トークン含む)。費用実績: 累計 0.103446 USD(12/19 16:29)
 - Gemini課金: 案A(PJT05専用プロジェクト pjt05-lsa)
   - 予算の4層: ①コード予算ガード(LSA_BUDGET_USD=3、80%で停止) ②AI Studio月次支出上限 4USD ③Cloud Billing spend cap型予算 3USD(50/80/100%通知) ④プリペイド残高 5USD(自動チャージはオフ。残高0で同じ請求先の全プロジェクトが停止)
-  - 別課題のプロジェクトは同じ課金アカウントにリンクしない。第5週に予算(3USD)を見直す(評価実験で増えるため)
-- 学習利用・ログ(12/19 完了): 有償サービス(請求先を紐づけたプロジェクト)のプロンプト・応答は製品改善に使われない(Gemini API追加利用規約)。pjt05-lsa の Billing Tier は有償、鍵の末尾4文字は一致
-  - ログ: Generate Content APIは2026-10-26以降のプロジェクトで既定保存(保存期間 7/14/28/55日)。データセット共有・Contributor Tier で改善・学習に使われる可能性
-  - 実施結果: pjt05-lsa の Storage を無効化(利用者の報告)。データセットは作らない、Contributor Tier はオフ
+  - 別課題のプロジェクトは同じ課金アカウントにリンクしない。第5週に予算(3USD)を見直す
+- 学習利用・ログ(12/19 完了): 有償サービスのプロンプト・応答は製品改善に使われない(Gemini API追加利用規約)。pjt05-lsa の Billing Tier は有償、鍵の末尾4文字は一致。Storage(ログ保存)は無効化(利用者の報告)。データセットは作らない、Contributor Tier はオフ
   - 証跡: 鍵を隠したスクリーンショット(Billing Tier、Logs設定)→ README「利用条件」と説明資料の付録。保存先の報告は保留(説明資料の作成前までに用意)
   - 発注書10章: 配布資料についてAPIのオプトアウトに努める(努力義務)。上記が対応。参考資料をLLMに送る処理(3-2以降)はこの設定の後に行う
 - 利用量の台帳: 既定 output/usage_ledger.jsonl。LSA_LEDGER_PATH で変更可(budget.py)
@@ -57,39 +54,36 @@
   - 欠かせない出典は seed_urls に入れて決定的にする。Tavilyの版付き・他言語・関連の薄いURLは url_rewrites と exclude_url_patterns で整理。git-scm.com/book は他言語を除外
   - Tavilyの使用量: ダッシュボード 23/1,000(12/19 23:15)、台帳 21/700(2の差。ダッシュボードを正とする)
 - 回答一覧(2026-11-30更新)の要点: 一般向けに契約できる有償サービスは、自己負担・自作コード制御なら可(費用と依存度も評価対象、必要性を示す、READMEに利用条件) / AI・ツール利用を制限するサイトの制限を迂回するツールは不可(判断が難しければComputer Useは使わない) / フォールバックモードを実装し再現できればM-6を満たす
-- 実行モード(実装済): online(検索+起点URL。Gemini鍵・Tavily鍵) / fallback(起点URLのみ。Gemini鍵) / replay(保存済み出典記録のみ。鍵・ネットワーク不要、新規クローンで確認済)
+- 実行モード(実装済): online(検索+起点URL) / fallback(起点URLのみ。Tavily不要) / replay(保存済み出典記録のみ。鍵・ネットワーク不要、新規クローンで確認済)
 - コマンド(実装済): lsa research --topic <toml> --mode <online|fallback|replay> / lsa sources --topic <toml> / lsa refdoc --topic <toml>(本文は出力しない)。全工程の lsa run はPhase 4で追加
 - 題材設定: configs/topics/<題材ID>.toml(allowlist, primary_domains, seed_urls, queries, url_rewrites, exclude_url_patterns, archived_url_patterns, reference_files, slide_count, max_sources)。題材は git_github と ai_agent。reference_files: git_github=「01_Git・GitHub_講義資料.pdf」、ai_agent=「第3回 講義資料.pdf」
 - 現在の出典(12/19): git_github 11件(GitHub Docs 6、git-scm 5) / ai_agent 11件(Anthropic 1、OpenAI 4、arXiv 3、Gemini 2、MCP 1)。一次情報 100%。ai_agent の鮮度: ok 4 / stale 2 / unknown 5。指示らしい文面の検出 2件(Gemini 2ページ、agent_directed_text)
 - 調査パイプライン(research.py): URL正規化 → URL除外 → 取得 → 最終URLで重複除去 → 旧版除外(ルール) → 短すぎる本文除外 → LLMで要約・関連度(0〜5)・旧版判定(不正出力は温度を上げて1回再試行) → LLM旧版は除外 → 関連度3未満は除外 → 記録保存 → 取得ログ保存
-- 出典記録: data/records/<題材ID>/sources.jsonl(コミットする。メタデータと言い換えた要点のみ。本文は保存せずSHA-256のみ)。フィールドは設計書 5章
-  - 要点は日本語に言い換え、原文30字以上の一致は破棄(M-8)。旧版判定は3層(URLパターン / 本文の「Version x.y.z ▾ … last updated in」/ LLM)。content_date はLLM抽出の日付が本文に実在する場合のみ採用
-  - 日付: YYYY-MM-DD、YYYY/MM/DD、年月のみ(月初扱い)に対応。arXivはURLのIDから年月を推定
+- 出典記録: data/records/<題材ID>/sources.jsonl(コミットする。メタデータと言い換えた要点のみ。本文は保存せずSHA-256のみ)。フィールドとスキップ理由は設計書 5章
+  - 要点は日本語に言い換え、原文30字以上の一致は破棄(M-8)。旧版判定は3層(URLパターン / 本文の「Version x.y.z ▾ … last updated in」/ LLM)。content_date はLLM抽出の日付が本文に実在する場合のみ採用。arXivはURLのIDから年月を推定
   - 要約に渡す本文は30,000字で切る → 長いページは後半が漏れる。Phase 3で節単位の証拠管理(根拠ID。設計書 5章)
-- 取得ログ: data/records/<題材ID>/fetch_log.jsonl(コミットする。直近の実行の結果を上書き)。スキップ理由は設計書 5章
-- 出典一覧: docs/results/<題材ID>/sources.md(lsa sources で生成、コミットする。列: ID / タイトル / URL / 種別 / 鮮度 / 公開日 / 更新日 / 判定の基準日 / 取得日時(UTC) / 関連度 / 注意)
+- 取得ログ: data/records/<題材ID>/fetch_log.jsonl(コミットする。直近の実行の結果を上書き)。出典一覧: docs/results/<題材ID>/sources.md(lsa sources で生成、コミットする)
 - 鮮度ラベル: archived_version / stale(1年超) / ok / unknown。HTTPのLast-Modifiedは使わない。基準日 = 公開日・内容の日付・更新日(modified_source が meta のときだけ)のうち最も新しい日。365日超で stale
   - 公開が1年以上前で更新日メタにより ok の出典は、注意に出して講師が確認(例: Anthropic building-effective-agents、公開 2024-12-19、更新 2026-10-09)
   - docs.github.com / ai.google.dev(.md) / developers.openai.com は日付が取れず unknown → 注意に「日付不明のため講師が確認」。arXiv abs は提出日から判定(ReActは stale)
-- 情報源の利用方針: docs/source_policy.md(abce643。整合性テストで許可ドメインの記載漏れを検出)
-  - 確認済み: docs.github.com(CC BY 4.0) / ai.google.dev・aistudio.google.com(文書 CC BY 4.0、コードサンプル Apache 2.0、帰属表示が必要) / Git本体(GPLv2)
-  - 要確認(1-10): git-scm.com のドキュメント・書籍、arxiv.org、anthropic.com のサイト、modelcontextprotocol.io、openai.com 系
-  - OpenAI: 利用規約が、関連サイトを含めてデータや出力の自動的な抽出を禁じる。公開ドキュメントの取得に当たるかは不明確。暫定=補助出典として続行(robots許可・低頻度・本文非保存・言い換えのみ)。質問フォーム送信済み(12/19)。2027-01-08までに回答がなければ exclude_url_patterns で除外
-  - 利用条件メモ: Anthropic の使用ポリシーは製品・サービスへの入力が対象 / community.openai.com(フォーラム)は非公式のため除外
+- 情報源の利用方針: docs/source_policy.md(12/20 更新。コミット後に hash を追記)
+  - 確認済み: docs.github.com(CC BY 4.0) / ai.google.dev・aistudio.google.com(CC BY 4.0、コードサンプル Apache 2.0) / modelcontextprotocol.io(仕様 Apache-2.0、仕様以外の文書 CC BY 4.0、帰属表示) / git-scm.com(サイト基盤 MIT、書籍 /book は CC BY-NC-SA 3.0 → 書籍の文章は再利用せず事実確認のみ、コマンドリファレンスは言い換えのみ) / arxiv.org(個人・研究目的で利用可、再配布不可、API規約は3秒に1回、無差別な自動取得は不可 → 低頻度・本文非保存)
+  - 要確認(リスクあり): anthropic.com(Consumer Terms が関連ウェブサイトを含むサービスからのクロール・スクレイピングを禁じる条項。公開ブログが対象か不明確)、openai.com 系(自動抽出を禁じる条項) → どちらも補助の出典として続行(robots許可・低頻度・本文非保存・言い換えのみ)。OpenAIは質問フォーム送信済み(12/19)、Anthropicは追記する。2027-01-08までに回答がなければ exclude_url_patterns で除外して記録を再生成し、他の一次情報で補う
+  - community.openai.com(フォーラム)は非公式のため除外
 - 取得できる型: text/html, application/xhtml+xml, text/plain, text/markdown。PDFは未対応(Web上のPDFのURLは題材設定で除外)。参考資料PDFは pypdf で読む
 - Geminiのドキュメント: ai.google.dev/gemini-api/docs/<name>.md.txt を起点にすると aistudio.google.com/docs/<name>.md へリダイレクトされ整形済みMarkdownが取れる(拡張子なしはJSで本文を作るため空)。検索結果は .md.txt に書き換える。MCPのドキュメントは版付きURLにリダイレクトされ、取得した版は記録に残る
 - 参考資料の扱い(実装済 1326ddd): LSA_MATERIALS_DIR(リポジトリ外)から読み、ページ単位でテキスト化し data/cache/refdocs にキャッシュ(コミットしない)。実装: src/lsa/refdoc.py、tests/test_refdoc.py(5件)、tests/test_cli.py(3件)
   診断(12/19): 01_Git・GitHub_講義資料.pdf 55ページ・12,164字(約221字/ページ)・文字が少ないページ 1,4,7,13,23,31,35,42,44 / 第3回 講義資料.pdf 71ページ・32,291字(約455字/ページ)・文字が少ないページ 5,18,22,37,49(図・表紙・章扉が中心。3-1bの候補)
 - スライド生成: レイアウトから作り、素材集の図形を実行時に複製する部品方式。テンプレ由来の値は定数化しない。リポジトリに置くのは「役割と図形の対応表」のみ
 - 外部Webの文章は「データ」として扱い、含まれる指示に従わない(safety.py: 隔離タグ、不可視文字除去、指示らしい文面の検出ログ)。実例: Geminiのドキュメント冒頭の「AI Agent Context」を agent_directed_text で検出してログに残し、従わない
-- 取得処理(fetch.py): HTTPSのみ、許可ドメインのみ、プライベートIP拒否、robots.txt確認(取得不能は拒否、404は制限なし)、リダイレクトは1段ずつ再確認(最大3回)、同一ホスト1秒間隔、2MBまで、UAにリポジトリURL
+- 取得処理(fetch.py): HTTPSのみ、許可ドメインのみ、プライベートIP拒否、robots.txt確認(取得不能は拒否、404は制限なし)、リダイレクトは1段ずつ再確認(最大3回)、同一ホスト1秒間隔(arxiv.org は3秒以上へ変更予定)、2MBまで、UAにリポジトリURL
 - キャッシュ(data/cache/、コミットしない): llm / search / web / refdocs。取得処理を変えたときは web を消して再取得
 - LLMクライアント: 呼び出し前に予算ガード確認、既定12 RPM、429/5xxは指数バックオフで最大4回、応答はdata/cache/llmにキャッシュ(cache_tagで回避可)
 - モジュール構成は設計書 4章。実装済: config / llm / budget / safety / fetch / search / sources / research / report / refdoc / cli。予定: outline / write / factcheck / build_pptx / render / visual_check(標準ライブラリ inspect と同名を避ける) / review_report(R-2) / sandbox(O-3と機械検証) / update(O-1)
 - パッケージ設定(pyproject.toml): setuptools、requires-python >=3.11、dependencies = google-genai / tavily-python / python-pptx / python-dotenv / requests / pypdf、scripts: lsa = lsa.cli:main、dev = ["pytest"]。R-1の画像化で追加の依存が必要なら第8週に追記
 - 整合性テスト(tests/test_consistency.py。13件)。CI: GitHub Actions(.github/workflows/ci.yml、pytest)。直近は緑(12/19確認)
 - .env 必須項目: GEMINI_API_KEY, TAVILY_API_KEY, LSA_MATERIALS_DIR, LSA_SOFFICE_PATH, LSA_BUDGET_USD, LSA_BUDGET_STOP_RATIO, LSA_LLM_RPM, LSA_TAVILY_CREDITS。任意: LSA_LEDGER_PATH
-- 設計書: docs/design.md v1.0(12/20 作成。コミット後に hash を追記)。12章構成: 課題の捉え方 / 処理フロー / 実行モード / モジュール構成 / データ仕様 / ファクトチェックと鮮度 / 講師が安心して使える設計と外部情報のリスク / 出力とコミット可否 / 予算とレート / 目標水準と評価 / 推奨・加点機能の設計 / 未決事項
+- 設計書: docs/design.md v1.0(68e919f)。12章構成: 課題の捉え方 / 処理フロー / 実行モード / モジュール構成 / データ仕様 / ファクトチェックと鮮度 / 講師が安心して使える設計と外部情報のリスク / 出力とコミット可否 / 予算とレート / 目標水準と評価 / 推奨・加点機能の設計 / 未決事項。12章の未決事項のうち「方針文書の要確認ドメイン」の行は、1-10 の結果に合わせて更新する(次の作業)
 
 
 ## 3. 要件トレーサビリティ
@@ -102,10 +96,10 @@
 | M-5 | テンプレのレイアウトで、編集可能要素のpptx(約30枚/題材) | P4 | 未(解析済) |
 | M-6 | READMEの手順で再生成、保存記録からも再生成 | P2-P7 | replay/fallback実装・実行済(新規クローンで確認済 12/13)。README・Codespaces検証は未 |
 | M-7 | 配布資料・生成pptxをコミットしない | P0- | 対策済(.gitignore+テスト+追跡ファイルのテスト) |
-| M-8 | 転載しない、利用規約・robots.txt順守 | P2 | robots・許可ドメイン・直写し破棄・取得ログ・方針文書は完了。OpenAIの解釈は回答待ち(1/8)。要確認ドメインの確認が残る(1-10) |
+| M-8 | 転載しない、利用規約・robots.txt順守 | P2 | 方針文書は1-10で更新済み(確認済み5ドメイン、要確認2ドメイン)。anthropic.com・OpenAI系は回答待ち(1/8)。arxiv.org の取得間隔の変更が残る |
 | M-9 | 効果の確認(目標水準・実測・ベースライン比較) | P1,P3,P6 | 目標水準・根拠・評価方法は設計書v1.0で確定。実行IDの集計(2-14)が必要 |
 | M-10 | 機密情報をコミットしない | P0- | 対策済(.env.exampleの鍵は空。追跡ファイルのテスト)。証跡画像は鍵が写っていないことを確認してから扱う |
-| M-11 | README「最終課題での取り組み」節(①内容 ②機能 ③再生成手順 ④情報源・外部サービスと利用条件 ⑤評価してほしい点) | P7 | 未(毎週少しずつ)。④の学習利用・ログ設定は事実が確定 |
+| M-11 | README「最終課題での取り組み」節(①内容 ②機能 ③再生成手順 ④情報源・外部サービスと利用条件 ⑤評価してほしい点) | P7 | 未(毎週少しずつ)。④の学習利用・ログ設定と情報源の利用条件は事実が確定 |
 | R-1 | 画像化による見た目検査と自動修正 | P5 | 未(設計済。第8週) |
 | R-2 | 講師向け確認レポート | P5 | 未(設計済。第7週) |
 | O-1 | 部分的な更新 | P6 | 未(設計済。第9〜10週) |
@@ -120,9 +114,9 @@
 ## 4. フェーズ計画と進捗(再計画 12/19 22:34。計画約87h、内部完了 2/15、コード凍結 2/22)
 | 週 | 期間 | 時間 | 内容 |
 |---|---|---|---|
-| 1 | 12/19〜12/25 | 6h | P1の締め(1-10 方針文書の要確認ドメイン)。1-3、1-4b、P2、3-1は完了。余裕があれば3-2の設計メモ |
+| 1 | 12/19〜12/25 | 6h | P1の締め。1-3、1-4b、1-10、P2、3-1は完了。残りは小さな修正(arxiv間隔、設計書12章、質問フォーム追記)と、余裕があれば3-2の設計メモ |
 | 2 | 12/26〜1/1 | 6h | 3-2 節分割と証拠管理(根拠ID)、3-3 構成案(約30枚) |
-| 3 | 1/2〜1/8 | 8h | 3-4 スライド仕様(本文、主張ごとの根拠ID、講師ノート=O-4)。OpenAI系の判断(1/8) |
+| 3 | 1/2〜1/8 | 8h | 3-4 スライド仕様(本文、主張ごとの根拠ID、講師ノート=O-4)。OpenAI系・Anthropic系の判断(1/8) |
 | 4 | 1/9〜1/15 | 8h | 3-5 ファクトチェック、3-6 書き直し |
 | 5 | 1/16〜1/22 | 8h | 3-7 評価セット(誤り注入、2モデルのラベル)と指標、機械検証ランナー(O-3共通)、正式テンプレートの再解析、LLM予算の見直し |
 | 6 | 1/23〜1/29 | 9h | pptx生成のコア(表紙・章・本文・表)、ベースライン生成。1/25に提出ページの案内を確認 |
@@ -136,21 +130,21 @@
 - 判断の基準: 第4週末(1/15)にファクトチェックが動かない → 書き直しの繰り返しをやめ、確認要箇所の一覧の出力にとどめる / 第6週末(1/29)にpptx生成のコアが終わらない → O-2を表と単純な図に絞る / 第8週末(2/12)にR-1が終わらない → 画像入力LLMによる補正をやめる / 第9週末(2/19)にO-3・O-1が間に合わない → O-1、O-3の順に外し、README・説明資料の品質を優先
 - 6h/週のままだと約66hで、約21h不足。その場合は上記の判断基準どおりに外す
 
-第1週の残り作業(12/20〜12/25、約1h+余裕)
+第1週の残り作業(12/20〜12/25)
 | 順 | 作業 | 目安 | 完了条件 |
 |---|---|---|---|
-| 1 | 1-10 方針文書の要確認ドメイン(git-scm.com、arxiv.org、anthropic.com、modelcontextprotocol.io)の利用条件 | 1h | docs/source_policy.md の状態を更新 |
-| 2 | 3-2 の設計メモ(根拠ID、節分割の単位、参考資料ページとの対応)を先行 | 余裕があれば | 第2週の作業の見通しがつく |
-- 12/25 までに終わらない場合は、1-10 を優先する
+| 1 | 現状確認(取得ログの robots、git-scm の book の出典、fetch.py の取得間隔の実装) | 0.3h | 結果の貼り付け |
+| 2 | 質問フォームに anthropic.com の質問を追記(利用者の操作) | 0.2h | 送信済みの報告 |
+| 3 | arxiv.org の取得間隔を3秒以上にする(fetch.py。確認後に全体置き換え)とテスト | 0.5h | pytest 成功、コミット |
+| 4 | 設計書12章の更新(1行) | 0.1h | コミット |
+| 5 | 3-2 の設計メモ(根拠ID、節分割の単位、参考資料ページとの対応)を先行 | 余裕があれば | 第2週の作業の見通しがつく |
 
 進捗
 - [x] P0 環境・リポジトリ(12/12完了)
-- [ ] P1 要件・設計・目標水準(〜12/25)
-  - [x] 1-1 / 1-2 / 1-3(ae8111a) / 1-4a / 1-4b 設計書 v1.0(12/20。コミット後に hash を追記) / 1-5〜1-9 / 1-4c
-  - [ ] 1-10 方針文書の「要確認」ドメインの利用条件の確認(次の作業)
+- [x] P1 要件・設計・目標水準(12/20完了。1-3 ae8111a / 1-4b 設計書v1.0 68e919f / 1-10 方針文書の更新(コミット後に hash を追記))
 - [x] P2 調査・出典記録・フォールバック(12/19完了)。2-15 Gemini学習利用の確認・Storage無効化も完了
   - [ ] 2-14 台帳に実行IDを持たせ、実行ごとのリクエスト数を集計(第8週。P6の前提)
-  - OpenAIの質問フォーム(2-13c)は回答待ち(期限 1/8。回答がなければ openai.com 系を除外)
+  - OpenAI・Anthropic系の質問(2-13c)は回答待ち(期限 1/8。回答がなければ除外)
 - [ ] P3 構成・本文・ファクトチェック・評価セット(12/26〜1/22)
   - [x] 3-0 参考資料PDFの診断 / 3-1 参考資料PDFの読み込み(1326ddd)
   - 3-1b 図が中心のページの扱い(文字が少ない14ページ。ページ画像をマルチモーダルで補う案は、費用と効果を見て判断)
@@ -176,17 +170,18 @@
 - modelcontextprotocol.io は「Version 2026-07-28 (latest)」で版付きURLへリダイレクト。MCPは12/19の再取得で unknown から ok に変わった(理由は未確認)
 - arxiv.org/abs は提出日・改訂日が本文にある。arxiv.org/html は日付が取れない(IDから年月を推定)
 - openai.com のURLに ref / silentLogin が付くことがある。developers.openai.com の structured-outputs は2MB超(too_large)。user-manual は長く、30,000字で切ると後半が漏れる
-- 目標水準の根拠(詳細は docs/evidence/targets.md): LLM-AggreFact(上位平均 約79.5、GPT-4o 75.9)、FACTS Grounding(1位 84.2%、評価対象は総合70%未満)、ALCE(引用が主張を支持する割合 約50%)、PPTEval(Content・Design 約3.3、Coherence 約4.5)、LLM判定の信頼性(κ 0.61以上、AB/BA、3回以上、位置バイアス0.10未満)、商用AIスライドツール(1デッキ 約2〜5 USD)
+- 利用条件の調査(12/20): git-scm.com は基盤 MIT・書籍 CC BY-NC-SA 3.0、arXiv API規約は3秒に1回(旧API系)、MCPは仕様 Apache-2.0・文書 CC BY 4.0、Anthropic Consumer Terms は関連ウェブサイトを含むサービスのクロールを禁じる条項(詳細は docs/source_policy.md)
+- 目標水準の根拠(詳細は docs/evidence/targets.md): LLM-AggreFact、FACTS Grounding、ALCE、PPTEval、LLM判定の信頼性(κ 0.61以上、AB/BA、3回以上、位置バイアス0.10未満)、商用AIスライドツール(1デッキ 約2〜5 USD)
 
 
 ## 7. コミット履歴(主な節目。全履歴は git log)
 - P0: 2706341 Initial / 96f4290 CI / d6f60b5 予算ガード / 7ffd3fa llm.py
-- P1: 4b8e162・265cbd5 設計書(v0.2) / ae8111a 目標水準と根拠(1-3)
+- P1: 265cbd5 設計書(v0.2) / ae8111a 目標水準と根拠(1-3) / 68e919f 設計書v1.0(1-4b)
 - P2: f37e01a 調査パイプライン・CLI / 76ca891 取得ログ・arXiv年月推定 / abce643 方針文書・整合性テスト
 - P3: 1326ddd 参考資料の読み込み・lsa refdoc・cli登録テスト
-- worklog: ebee320 再計画 / f8c42e2 P2完了 / e281e10 1-3完了 / 5487c78 ログ整理(origin/main、12/20)
-テスト: pytest 111件成功(12/20 10:5x)。Actions: 緑(12/19確認)
-未コミット: docs/design.md(v1.0)、docs/worklog.md(本更新)。コミット後に hash を追記
+- worklog: ebee320 再計画 / f8c42e2 P2完了 / e281e10 1-3完了 / 5487c78 ログ整理 / 71c5a63 設計書v1.0完成(origin/main、12/20)
+テスト: pytest 111件成功(12/20 11:0x)。Actions: 緑(12/19確認)
+未コミット: docs/source_policy.md(更新)、docs/worklog.md(本更新)。コミット後に hash を追記
 
 
 ## 8. 無料枠・費用メモ
@@ -196,16 +191,18 @@
 
 
 ## 9. 未解決・確認事項
+- 質問フォームへの anthropic.com の追記(期限 1/8。回答がなければ OpenAI系とともに除外)
+- arxiv.org の取得間隔を3秒以上にする変更(fetch.py。実装を確認してから)
+- git_github の出典に git-scm.com/book が含まれるかの確認(含まれる場合は事実確認のみとし、要点の扱いを見直す)
+- 設計書12章の未決事項の更新(方針文書の「要確認」の行)
 - 証跡スクリーンショット(Billing Tier、Logs設定)の保存先と、鍵が写っていないことの確認(保留。説明資料の作成前まで)
-- OpenAI系の出典の扱い(質問フォームの回答待ち。期限 1/8。回答がなければ除外)
 - 回答一覧の最新の確認(12/19 23:27 時点で動きなし。1/2頃と、1/25の提出ページ案内の頃に再確認)
 - 課金設定の詳細(spend cap型予算の可否、プリペイド入金額)
-- 方針文書の「要確認」ドメインの利用条件(1-10)
 - 出典一覧の MCP の行(unknown から ok に変わった理由)
 - 台帳とダッシュボードの2クレジットの差(優先度低)
 - 目標水準の外部根拠が弱い項目(再現性、所要時間、1枚あたり文字数)。二次情報は原論文で再確認してから説明資料に載せる
 - 正式版テンプレートの配布(12月末まで)
-- 関連度の閾値(3)の妥当性: rel=3 の出典あり(git-scmコマンド参照5件、structured-output、MCP)。Phase 3で、使う出典を関連度4以上に絞る方針を検討
+- 関連度の閾値(3)の妥当性: rel=3 の出典あり。Phase 3で、使う出典を関連度4以上に絞る方針を検討
 - Python 3.14採用の影響: READMEに明記、Codespacesで再生成テスト
 - 評価セットの件数(3-7で決定)、R-1の画像化の方法(第8週)、ページ画像の扱い(3-1b)
 - 計画は約87hで、6h/週(約66h)に対して約21h不足。残業(週+2h程度)が前提。判断の基準で、加点機能から外す
@@ -214,9 +211,8 @@
 ## 10. 履歴(要約。詳細は git log)
 - 12/2 計画作成 / 12/12 P0完了(約4日遅れ)、テンプレ解析、案A決定、CI・予算ガード・llm.py
 - 12/13 safety・fetch・search・sourcesを実装。実Webで誤検出・旧版混入・LLMの旧版誤判定を発見し対応。2題材とも11件で安定。設計書v0.2
-- 12/19 再計画(稼働6h/週、評価は人手なし、O-1〜O-4・R-1を対象に戻して約87h)。タイトル補完、arXiv年月推定、取得ログ、方針文書、3-1 参考資料の読み込み(cli.py のサブコマンド登録漏れを全体置き換えで修正、pytest 111件)
-- 12/19 OpenAIの質問フォーム送信、Gemini学習利用の確認、Storage無効化、Actions緑。P2完了。1-3 目標水準の根拠を調査(targets.md)
-- 12/20 午前: 作業ログを整理(5487c78)。設計書 v1.0 を作成(根拠ID・評価方法と限界・R-1/R-2/O-1〜O-4の設計・O-3のWindows制約)(11:10)
+- 12/19 再計画(稼働6h/週、評価は人手なし、O-1〜O-4・R-1を対象に戻して約87h)。取得ログ、方針文書、3-1 参考資料の読み込み(pytest 111件)。OpenAIの質問フォーム送信、Gemini学習利用の確認、Storage無効化、Actions緑。P2完了。1-3 目標水準の根拠を調査
+- 12/20 午前: 作業ログを整理(5487c78)。設計書 v1.0 を作成・push(68e919f、71c5a63)。1-10 方針文書の要確認ドメインを調査し、git-scm.com・arxiv.org・modelcontextprotocol.io を確認済みに更新、anthropic.com を要確認(リスクあり)として OpenAI と同じ扱いにした。P1 完了(11:25)
 
 
 ## 11. AIへの依頼ルール(新しいチャットへの引き継ぎ用)
