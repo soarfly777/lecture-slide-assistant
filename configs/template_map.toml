@@ -1,0 +1,47 @@
+# テンプレートの部品の対応表(レイアウト名・図形名・スライド番号のみ。本文は含まない)
+# 正式テンプレートが配布されたら、inspect_template で確認して、この表だけ更新する
+
+[layouts]
+cover = "Title Slide"
+chapter = "Custom Layout"
+body = "1_Title and Content"
+closing = "1_Custom Layout"
+
+[cover]
+subtitle_idx = 1
+remove_idx = [2, 3, 4, 5]
+notice = { slide = 1, shape = "Google Shape;47;p1" }
+
+[slide_number]
+slide = 4
+shape = "Google Shape;120;p4"
+
+[source]
+slide = 2
+shape = "Google Shape;78;p2"
+max_width_cm = 11.4
+
+[[list.rows]]
+slide = 4
+number = "Google Shape;121;p4"
+text = "Google Shape;122;p4"
+
+[[list.rows]]
+slide = 4
+number = "Google Shape;123;p4"
+text = "Google Shape;124;p4"
+
+[[list.rows]]
+slide = 4
+number = "Google Shape;125;p4"
+text = "Google Shape;126;p4"
+
+[[list.rows]]
+slide = 4
+number = "Google Shape;127;p4"
+text = "Google Shape;128;p4"
+
+[[list.rows]]
+slide = 4
+number = "Google Shape;129;p4"
+text = "Google Shape;130;p4"
