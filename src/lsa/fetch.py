@@ -239,7 +239,7 @@ class Fetcher:
         return parser
 
     def _throttle(self, host: str) -> None:
-        slow_hosts = {"arxiv.org": 3.0}
+        slow_hosts = {"arxiv.org": 15.0}
         interval = max(
             [self.min_interval]
             + [

@@ -25,20 +25,20 @@ def _fetcher(tmp_path, fake, min_interval=1.0):
     )
 
 
-def test_throttle_uses_three_seconds_for_arxiv(tmp_path):
+def test_throttle_uses_crawl_delay_for_arxiv(tmp_path):
     fake = _Clock()
     fetcher = _fetcher(tmp_path, fake)
     fetcher._throttle("arxiv.org")
     fetcher._throttle("arxiv.org")
-    assert fake.sleeps == [3.0]
+    assert fake.sleeps == [15.0]
 
 
-def test_throttle_uses_three_seconds_for_arxiv_subdomain(tmp_path):
+def test_throttle_uses_crawl_delay_for_arxiv_subdomain(tmp_path):
     fake = _Clock()
     fetcher = _fetcher(tmp_path, fake)
     fetcher._throttle("ar5iv.labs.arxiv.org")
     fetcher._throttle("ar5iv.labs.arxiv.org")
-    assert fake.sleeps == [3.0]
+    assert fake.sleeps == [15.0]
 
 
 def test_throttle_keeps_default_for_other_hosts(tmp_path):
@@ -51,8 +51,8 @@ def test_throttle_keeps_default_for_other_hosts(tmp_path):
 
 def test_throttle_prefers_larger_min_interval(tmp_path):
     fake = _Clock()
-    fetcher = _fetcher(tmp_path, fake, min_interval=5.0)
+    fetcher = _fetcher(tmp_path, fake, min_interval=20.0)
     fetcher._throttle("arxiv.org")
     fetcher._throttle("arxiv.org")
-    assert fake.sleeps == [5.0]
+    assert fake.sleeps == [20.0]
     
