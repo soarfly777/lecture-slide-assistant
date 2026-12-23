@@ -1,55 +1,56 @@
 # PJT05 作業ログ(講義資料作成支援ツール)
-最終更新: 2026-12-23 12:00
+最終更新: 2026-12-23 11:30
 
 
 ## 1. 基本情報とルール
 - 案件: AIE2026 最終課題 PJT05(発注書 第1.0版 2026-11-23)。個人で取り組む
 - リポジトリ: [https://github.com/soarfly777/lecture-slide-assistant](https://github.com/soarfly777/lecture-slide-assistant) (Public / Apache-2.0)。ローカル C:\Users\inaba\Downloads\AIE\lecture-slide-assistant、配布物は ..\lsa_materials(Git管理外)
-- 環境: Windows / VSCode / Python 3.14(venv) / LibreOffice導入済。実行はリポジトリ直下で行う(pytest.ini、.env、output/ の相対パス)
+- 環境: Windows / VSCode / Python 3.14(venv) / LibreOffice導入済。実行はリポジトリ直下で行う
 - 期限: 提出受付 2027-01-25(月)〜 / 締切 2027-03-01(月)12:00。内部完了(必須+推奨+O-2+O-4)は 2/15(月)、コード凍結 2/22、提出目標 2/28
 - 提出物: ①説明資料PDF(1ファイル、zip不可、動作がスクリーンショットで分かること) ②GitHubリポジトリURL(Public)
 - 稼働: 標準 6h/週。計画上は 6〜10h/週(合計約87h。残業は約21h、週あたり+2h)
 - 検証の定型: py_compile、pytest、Select-String -Path src\lsa\*.py,tests\*.py -Pattern '\)\[\d\]', '"\[\d\]'(正常な行は4行: analyze_template_detail 61 / fetch 305 / test_smoke 16-17)
-- コード運用: インデントは「スペース: 4」。テストの追記は空行2行・def は行頭。既存コードの置き換えは、名前を Select-String で確認してから。複数箇所の変更は全体置き換え(内容を見ていないファイルは先に貼ってもらう)。cli.py のサブコマンド追加は全体置き換えで、lsa -h で確認
+- コード運用: インデントは「スペース: 4」。テストの追記は空行2行・def は行頭。既存コードの置き換えは名前を Select-String で確認してから。複数箇所の変更は全体置き換え(内容を見ていないファイルは先に貼ってもらう)。cli.py のサブコマンド追加は全体置き換えで、lsa -h で確認
 - コミット運用: 意味のある変更1つごと、作業した日は必ず push。ファイルは保存してから git add。git status の `??` が残っていないか毎回確認
 - 題材設定を変えたら、記録・取得ログ・出典一覧・根拠の索引を再生成してから pytest・コミット(手順: 記録を削除 → lsa research → lsa sources → lsa evidence → pytest)。新しい情報源は、判断基準(docs/source_policy.md)を確認して表に記録してから allowlist に入れる
-- 生成物の本体(構成案・スライド仕様・pptx)は output/ に置いてコミットせず、チャットにも貼らない(指標・件数のみ共有)。コミットするのは指標のみ(docs/results/)
+- 生成物の本体(構成案・スライド仕様・pptx)は output/ に置いてコミットせず、チャットにも貼らない(指標・件数・ページ番号のみ共有)。コミットするのは指標のみ(docs/results/)
 - PowerShellで日本語を表示するときは Get-Content -Encoding UTF8。取得ログ・記録の時刻はUTC、作業ログはJST
 - 回答一覧(スプレッドシート)は各フェーズの冒頭で確認(利用者が画像で共有。12/20・12/22 確認済み)
-- 作業ログは毎回全文を渡して docs/worklog.md を丸ごと置き換える。長くなったら整理する。出力が長すぎて切れないよう、コードと作業ログの量に注意(12/23 に一度、途中で切れた)
-- LLMの設計の教訓(12/23): 軽量モデルに「全体を1回で、多数の規則を守って」作らせると、規則を足すほど他が崩れる。LLMには小さく分けたタスクを任せ、枚数・配分・上限は決定的な処理(コード)で守る。再試行は、前回の出力を渡さず、問題点だけ渡す
+- 作業ログは毎回全文を渡して docs/worklog.md を丸ごと置き換える。長くなったら整理する。出力が長すぎて切れないよう、コードと作業ログの量に注意(12/23 に2度、途中で切れた)
+- LLMの設計の教訓(12/23): 軽量モデルに「全体を1回で、多数の規則を守って」作らせると、規則を足すほど他が崩れる。LLMには小さく分けたタスクを任せ、枚数・配分・上限は決定的な処理で守る。再試行は、前回の出力を渡さず、問題点だけ渡す
 
 
 ## 2. 決定事項
-- 重点: 正確さ > 調査負担 ≒ スライド作成。題材非依存の設計
+- 重点: 正確さ > 調査負担 ≒ 스ライド作成。題材非依存の設計
 - 要件(12/19): 必須M-1〜M-11 / 推奨R-1,R-2 / 加点O-1〜O-4。O-5,O-6は対象外。設計は docs/design.md(v1.0.2)。削減順: O-1 → O-3 → R-1の画像入力LLM補正 → O-2を表と単純な図に限定 → 書き直しの繰り返し。O-3は通信を伴うサブコマンドを実行せず -h で確認のみ
-- LLM: Gemini(差し替え可能な抽象層)。生成は gemini-3.1-flash-lite。Bedrockは使用禁止(発注書 5・6章)。標準のGemini API(generate_content)のみ使用。公式サンプルに新API(interactions)とモデル名(gemini-4-hydrogen、gemini-3.6-flash)が出ている → Phase 3開始時に、モデル・価格・APIを再確認
+- LLM: Gemini(差し替え可能な抽象層)。生成は gemini-3.1-flash-lite。Bedrockは使用禁止。標準のGemini API(generate_content)のみ。公式サンプルに新API(interactions)とモデル名(gemini-4-hydrogen、gemini-3.6-flash)が出ている → Phase 3開始時に、モデル・価格・APIを再確認
 - 判定モデル: 生成と同じ提供元(Google)の別モデル(候補 gemini-3.6-flash。Phase 3開始時に確認)+誤り注入ラベル。限界は説明資料に記載
 - 評価方法(人手のラベルなし。設計書 10章): ①誤り注入 ②題材1のコマンド・オプションの機械検証 ③2モデルのラベル一致率 ④LLM-as-a-JudgeはAB/BA・3回以上。人との一致(κ)は測れない。限界は説明資料に明記
 - 目標水準(docs/evidence/targets.md、設計書 10.1): 誤り検出 再現率80%以上・誤検出率20%以下 / 出典付与率95%以上・支持80%以上・一次情報70%以上 / はみ出し・重なり0件・枚数30±3・1枚あたり文字数は参考資料のページ平均以下(Git 約221字、AIエージェント約455字) / PPTEval型 Content・Design 3.3以上、Coherence 4.0以上、勝率70%以上 / 3回再生成で検出率 ±10pt・枚数 ±3 / 1題材あたり30分以内、LLM 1.0 USD以下・150リクエスト以内、Tavily 100クレジット以内
-- 価格(12/12確認): 3.1 Flash-Lite 入力 0.25 / 出力 1.50 USD per 1M tokens。費用実績: 累計 0.264052 USD(12/23 10:5x。構成案の3回目の実行まで。2段階方式の実行後に更新)
+- 価格(12/12確認): 3.1 Flash-Lite 入力 0.25 / 出力 1.50 USD per 1M tokens。費用実績: 累計 0.284236 USD(12/23 11:0x。構成案の2段階方式の実行まで。この実行は2題材で約0.02 USD)
 - Gemini課金: PJT05専用プロジェクト pjt05-lsa。予算の4層(コード予算ガード 3USD・80%停止 / AI Studio月次上限 4USD / Cloud Billing予算通知 3USD / プリペイド残高 5USD)。第5週に見直す
 - 学習利用・ログ(12/19完了): 有償サービスは製品改善に使われない。Billing Tier は有償、Storage(ログ保存)は無効化(利用者の報告)、データセットなし、Contributor Tier オフ。証跡(鍵を隠したスクリーンショット)は README と説明資料の付録に(保存先は保留)。発注書10章のオプトアウト努力義務に対応
 - 検索: 公式ドキュメント直接取得(基盤)+Tavily(補助、月1,000クレジット、コード上限700)。Tavilyの使用量: ダッシュボード 35/1,000(12/20)、台帳 33/700
-- 運営の回答の要点: 12/07 題材の参考資料(題材1「01_Git・GitHub_講義資料.pdf」、題材2「第3回 講義資料.pdf」) / 12/20 M-8 の「情報源が認める方法」は、対象サイトの利用規約と robots.txt で決まり、運営は個別に判断しない。判断が難しい場合は取得を控える / 12/21(anthropic.com の質問) 自分で判断できない場合は自動取得しない。「転載しない」と「認められた方法で取得」は別の条件で、頻度の低さ・1ページ程度・本文を保存しないことは後者の根拠にならない。利用した情報源と利用条件は README に記載 / 11/30まで 有償サービスは自己負担・自作コード制御なら可、制限の迂回は不可、フォールバックモードでM-6を満たせる
-- 情報源の判断基準(12/22、docs/source_policy.md): ①利用条件 ②取得方法(利用規約と robots.txt(Disallow・Crawl-delay)が自動取得を認める) ③出典と帰属の記録 を自分で確認し、説明できる場合だけ取得。確認できない・難しい場合は取得しない
+- 運営の回答の要点: 12/07 題材の参考資料(題材1「01_Git・GitHub_講義資料.pdf」、題材2「第3回 講義資料.pdf」) / 12/20 M-8 の「情報源が認める方法」は、対象サイトの利用規約と robots.txt で決まり、運営は個別に判断しない。判断が難しい場合は取得を控える / 12/21(anthropic.com) 自分で判断できない場合は自動取得しない。「転載しない」と「認められた方法で取得」は別の条件。利用した情報源と利用条件は README に記載 / 11/30まで 有償サービスは自己負担・自作コード制御なら可、制限の迂回は不可、フォールバックモードでM-6を満たせる
+- 情報源の判断基準(12/22、docs/source_policy.md): ①利用条件 ②取得方法(利用規約と robots.txt(Disallow・Crawl-delay)が自動取得を認める) ③出典と帰属の記録 を自分で確認し、説明できる場合だけ取得
 - 取得しない: openai.com 系、anthropic.com、git-scm.com の書籍(/book)。その内容はスライドの根拠にしない(参考資料に同じ内容があれば参考資料を根拠に。取れない主張は「確認できない」として講師確認)
-- 再点検(12/22・12/23): arxiv.org は robots.txt の Crawl-delay 15 → 取得間隔15秒(5973aed)。docs.github.com は利用者の判断で継続(規約の解釈が制限的だと明確になれば github/docs リポジトリ(CC BY)に切り替え)。git-scm.com /docs は GPL で確認済み。ai.google.dev、modelcontextprotocol.io は問題なし
+- 再点検(12/22・12/23): arxiv.org は Crawl-delay 15 → 取得間隔15秒(5973aed)。docs.github.com は利用者の判断で継続(規約の解釈が制限的だと明確になれば github/docs リポジトリ(CC BY)に切り替え)。git-scm.com /docs は GPL で確認済み。ai.google.dev、modelcontextprotocol.io は問題なし
 - 題材設定(359e4ab・f9e0277): ai_agent は arxiv.org / ai.google.dev / aistudio.google.com / modelcontextprotocol.io(openai・anthropic・ar5iv・pdf を除外、max_sources 12)。git_github は git-scm.com / docs.github.com(/contributing/・/book・/docs/*.html を除外、max_sources 14)
-- 現在の出典(16fb4b1・b2008ac): ai_agent 12件(arXiv 9、Gemini 2、MCP 1)、git_github 14件(GitHub Docs 5、git-scm /docs 9)。一次情報 100%。git-scm /docs はすべて関連度3(閾値ぎりぎり。Phase 3で関連度4以上に絞る検討)。取得ログはすべて recorded / robots allowed
+- 現在の出典(16fb4b1・b2008ac): ai_agent 12件(arXiv 9、Gemini 2、MCP 1)、git_github 14件(GitHub Docs 5、git-scm /docs 9)。一次情報 100%。git-scm /docs はすべて関連度3(閾値ぎりぎり。Phase 3で関連度4以上に絞る検討)
 - 調査パイプライン(research.py): 正規化 → 除外 → 取得 → 重複除去 → 旧版除外 → LLMで要約・関連度・旧版判定(不正出力は1回再試行) → 関連度3未満は除外 → 保存。出典ID は "S" + URL(#以降・末尾の / を除く)の SHA-1 先頭8桁。要点は日本語に言い換え(原文30字以上の一致は破棄)。要約に渡す本文は30,000字で切る
-- 鮮度: archived_version / stale(1年超) / ok / unknown。基準日は公開日・内容の日付・更新日(meta のみ)の最新。日付不明は「日付不明のため講師が確認」
-- 取得処理(fetch.py): HTTPSのみ、許可ドメインのみ、プライベートIP拒否、robots.txt確認(取得不能は拒否)、リダイレクト再確認(最大3回)、2MBまで。間隔は _throttle で arxiv.org 15秒、他は1秒以上。Web本文のキャッシュ: data/cache/web/<URLのSHA-256>.json(FetchedPage)。data/cache/(llm / search / web / refdocs)はコミットしない
+- 鮮度: archived_version / stale(1年超) / ok / unknown。日付不明は「日付不明のため講師が確認」
+- 取得処理(fetch.py): HTTPSのみ、許可ドメインのみ、プライベートIP拒否、robots.txt確認、リダイレクト再確認、2MBまで。間隔: arxiv.org 15秒、他は1秒以上。キャッシュ data/cache/(llm / search / web / refdocs)はコミットしない
 - 外部Webの文章は「データ」として扱う(safety.py: strip_hidden_chars、scan_injection、wrap_untrusted、UNTRUSTED_SYSTEM_NOTICE)
 - LLMクライアント(llm.py): LLMClient.generate(prompt, *, system, json_mode, temperature=0.2, cache_tag="default") -> LLMResult(text, input_tokens, output_tokens, cached)。予算ガード、12 RPM、429/5xxは指数バックオフ、応答キャッシュ。テストのフェイク: FakeBackend と make_llm(BudgetGuard(limit_usd=100.0, ledger_path=...)、Price(1.0, 2.0)、rpm=600)
 - 参考資料(refdoc.py): RefPage(doc, page, text)。診断: 01_Git・GitHub_講義資料.pdf 55ページ・約221字/ページ、第3回 講義資料.pdf 71ページ・約455字/ページ。文字が少ないページは図が中心(3-1b の候補)
-- コマンド(実装済): lsa research / sources / refdoc / evidence [--dry-run] / outline [--show] [--cache-tag]。全工程の lsa run はPhase 4。モジュール(src/lsa/): config / llm / budget / safety / fetch / search / sources / research / report / refdoc / evidence / outline / cli。予定: write / factcheck / build_pptx / render / visual_check / review_report / sandbox / update
-- 3-2 根拠ID(0e16877・9f13cb1、LLMなし): ref:<題材ID>:p<ページ> / <出典ID>#s<番号>(Web出典の節。見出し行と最大1,500字) / <出典ID>#k<番号>(要点)。索引 data/evidence/<題材ID>/index.jsonl(ID・種類・出典・位置・文字数・SHA-256のみ。本文なし)。git_github 370件、ai_agent 750件。検索は BM25風(英数字の語+日本語バイグラム)。新規クローンでは lsa evidence --dry-run のみ
-- 3-3 構成案(outline.py。2段階方式は本更新でコミット待ち)
-  - 経緯(12/23): 1回で全体を作る方式は、規則を足すほど崩れた(ai_agent の枚数 29 → 22 → 11、git_github の chapter 7 → 7 → 2)。前回の出力を渡す再試行は逆効果だった
-  - 新方式: 段階A(LLM 1回): 参考資料のページ一覧(番号・先頭行・文字数)から章立て(タイトルと開始ページ)。境界は決定的に正規化(昇順・先頭を1に・重複除去)し、章数が上限(枚数の4分の1)を超えたら、最小の隣接章を統合。下限(2章)を満たさなければ再試行 / 配分(LLMなし): 本文の枚数 = 目標枚数 − 2(表紙・まとめ) − 章数 を、章のページ量に比例して配分(最小2枚、最大剰余法) / 段階B(章ごとにLLM): その章のページ(ID付き)と、近い出典の要点(BM25で上位8件。足りなければ補う。wrap_untrusted で隔離)から、ちょうどN枚を生成。枚数・根拠ID・high の #k を検査し、問題点のみ渡して1回再試行 / 表紙・章の区切り・まとめは決定的に作る / 全体の検査は check_outline(枚数±3、cover・summary、chapter 2枚以上かつ枚数の4分の1以下、body に根拠ID、出典の要点3件以上、high の body に #k、タイトル重複なし)
-  - LLM呼び出し: 1題材あたり 1 + 章数(最大7)+再試行。出力: output/outline_<題材ID>.json(コミットしない)、指標 docs/results/<題材ID>/outline_metrics.md(コミットする。タイトルを含めない)
-  - 3回目までの結果(12/23 10:5x): git_github 27枚・chapter 2・参考資料利用 56.4%・要点25件 / ai_agent 11枚(枚数不足)。構成の内容(キーワードの網羅)は1〜2回目で良好
+- コマンド(実装済): lsa research / sources / refdoc / evidence [--dry-run] / outline [--show] [--cache-tag]。診断: python -m lsa.outline_diag --topic <toml>(output/ の構成案から、章ごとの参照ページ範囲・重なり・未使用ページを数字で表示。LLMなし)。全工程の lsa run はPhase 4。モジュール(src/lsa/): config / llm / budget / safety / fetch / search / sources / research / report / refdoc / evidence / outline / outline_diag / cli。予定: write / factcheck / build_pptx / render / visual_check / review_report / sandbox / update
+- 3-2 根拠ID(0e16877・9f13cb1、LLMなし): ref:<題材ID>:p<ページ> / <出典ID>#s<番号> / <出典ID>#k<番号>。索引 data/evidence/<題材ID>/index.jsonl(本文なし)。git_github 370件、ai_agent 750件。検索は BM25風。新規クローンでは lsa evidence --dry-run のみ
+- 3-3 構成案(outline.py。2段階方式 5927467・7969c7a)
+  - 経緯(12/23): 1回で全体を作る方式は、規則を足すほど崩れた(ai_agent の枚数 29 → 22 → 11、git_github の chapter 7 → 7 → 2)。前回の出力を渡す再試行は逆効果
+  - 方式: 段階A(LLM 1回): 参考資料のページ一覧(番号・先頭行・文字数)から章立て(タイトルと開始ページ)。境界は決定的に正規化し、章数が上限(枚数の4分の1)を超えたら最小の隣接章を統合 / 配分(LLMなし): 本文の枚数 = 目標枚数 − 2 − 章数 を、章のページ量に比例して配分(最小2枚) / 段階B(章ごとにLLM): その章のページと、近い出典の要点(BM25で上位8件。wrap_untrusted で隔離)から、ちょうどN枚を生成。検査して問題点のみ渡し1回再試行 / 表紙・章の区切り・まとめは決定的 / 全体の検査 check_outline(枚数±3、cover・summary、chapter 2枚以上かつ枚数の4分の1以下、body に根拠ID、要点3件以上、high の body に #k、タイトル重複なし)
+  - 結果(12/23 11:0x): どちらも30枚・問題なし。git_github: 呼び出し5、chapter 4、参考資料 19/55(34.5%)、要点19件、high 8枚 / ai_agent: 呼び出し9、chapter 7、参考資料 35/71(49.3%)、要点17件、high 13枚(本文21枚中。多すぎ)
+  - 内容面の懸念(利用者のタイトル一覧の目視): git_github でブランチ・マージ・コンフリクトがほぼない(1〜2回目の実行では章にあった)、章のタイトルと中身のずれ、ステージング関連の繰り返し / ai_agent の最後の章が前半の言い直しに見える(枚数合わせの水増しの疑い)。原因の切り分けのため診断(outline_diag)を追加
+  - 次の改善候補(診断の結果次第): 段階Aの境界のずれの検証・再試行、段階Bの規則(参考資料の順に並べる、他のスライドと重複しない)、章ごとの枚数の上限(ページ量や文字数に応じる)、high の付与の基準、未使用ページ(例: ブランチ・マージ)の取りこぼしの検査
 - 3-4 スライド仕様(設計メモ案): write.py。3-3 の段階B と同じ章ごとの呼び出しで、各スライドの blocks(箇条書き)、claims(事実の主張。種類・変化しやすさ・根拠ID)、notes(講師ノート=O-4)、diagram(図表の種類=O-2)を生成。候補根拠は EvidenceIndex(ref・section・point)で、スライドのタイトルとメッセージから検索。検査: JSON、根拠IDの存在、主張に根拠1つ以上、1枚あたり文字数が参考資料のページ平均以下、スライド数が構成案と一致。本体は output/spec_<題材ID>.json(コミットしない)、指標は docs/results/<題材ID>/spec_metrics.md。リクエスト数は題材あたり(章数×最大2回)で、150以内
 
 
@@ -63,7 +64,7 @@
 | M-5 テンプレのレイアウトで編集可能なpptx(約30枚/題材) | 未(テンプレ解析済) |
 | M-6 READMEの手順で再生成・保存記録から再生成 | replay/fallback実装・新規クローンで確認済(12/13)。README・Codespaces検証は未 |
 | M-7 配布資料・生成pptxをコミットしない | 対策済(.gitignore・テスト)。索引・構成案の本体も本文を含めない |
-| M-8 転載しない・規約と robots.txt順守・認められた方法で取得 | 完了(判断基準・再点検・間隔15秒)。README に情報源と条件を記載(P7) |
+| M-8 転載しない・規約と robots.txt順守・認められた方法で取得 | 完了。README に情報源と条件を記載(P7) |
 | M-9 効果の確認 | 目標水準・評価方法は確定。実行IDの集計(2-14)が必要 |
 | M-10 機密情報をコミットしない | 対策済 |
 | M-11 README「最終課題での取り組み」節 | 未(毎週少しずつ)。④の事実は確定 |
@@ -75,7 +76,7 @@
 ## 4. フェーズ計画と進捗(計画約87h、内部完了 2/15、コード凍結 2/22)
 | 週 | 期間 | 時間 | 内容 |
 |---|---|---|---|
-| 1 | 12/19〜12/25 | 6h | P1・P2・P2b・P2c・3-2 完了。3-3 を前倒しで実装(2段階方式の確認中) |
+| 1 | 12/19〜12/25 | 6h | P1・P2・P2b・P2c・3-2 完了。3-3 を前倒しで実装(診断と内容の改善中) |
 | 2 | 12/26〜1/1 | 6h | 3-3 の仕上げ、3-4 スライド仕様(write.py)の実装 |
 | 3 | 1/2〜1/8 | 8h | 3-4 スライド仕様(本文、主張ごとの根拠ID、講師ノート=O-4) |
 | 4 | 1/9〜1/15 | 8h | 3-5 ファクトチェック、3-6 書き直し |
@@ -89,12 +90,13 @@
 | 最終 | 2/27〜3/1 | 4h | 提出物の最終確認と提出(2/28目標。締切は3/1 12:00) |
 - 判断の基準: 第4週末(1/15)にファクトチェックが動かない → 書き直しの繰り返しをやめ、確認要箇所の一覧のみ / 第6週末(1/29)にpptx生成のコアが終わらない → O-2を表と単純な図に絞る / 第8週末(2/12)にR-1が終わらない → 画像入力LLMによる補正をやめる / 第9週末(2/19)にO-3・O-1が間に合わない → O-1、O-3の順に外す
 - 6h/週のままだと約66hで約21h不足。残業(週+2h)が前提で、足りなければ上の基準で外す
+- 構成案の改善は、1〜2回までを目安にする(深追いしない)。品質は3-4以降のファクトチェック・自己修正で補う
 
 次の作業(12/23〜12/25)
 | 順 | 作業 | 目安 | 状態 |
 |---|---|---|---|
-| 1 | 構成案の2段階方式(outline.py・tests)、再実行、指標の確認、コミット・push | 0.5h | 手順を提示済み(報告待ち) |
-| 2 | 構成案の内容の確認(利用者が --show で手元確認。章立て・順序・抜け) | 0.2h | 1 の後 |
+| 1 | 診断(outline_diag)の追加・実行、コミット・push | 0.2h | 手順を提示済み(報告待ち) |
+| 2 | 診断結果(ページ範囲・重なり・未使用ページ)をもとに、構成案の改善を1回(段階Aの境界の検証、段階Bの規則など)。内容は利用者が --show で手元確認 | 0.5h | 1 の後 |
 | 3 | 3-4b write.py(スライド仕様の生成と機械検証)・tests/test_write.py・lsa write の設計と実装 | 1.5h〜 | 構成案が落ち着いてから(第2週に入ってよい) |
 | 4 | 設計書 v1.0.3(outline・write の仕様、3-3 の結果と教訓)の更新 | 0.3h | 3-4 の後 |
 
@@ -103,7 +105,7 @@
   - [ ] 2-14 台帳に実行IDを持たせ、実行ごとのリクエスト数を集計(第8週)
 - [ ] P3 構成・本文・ファクトチェック・評価セット(12/26〜1/22。前倒し中)
   - [x] 3-0 診断 / 3-1 参考資料の読み込み(1326ddd) / 3-2 根拠ID(0e16877・9f13cb1)
-  - [ ] 3-3 構成案(02ee718・8e0979c・2b97166。2段階方式は報告待ち) → 3-4 スライド仕様 → 3-5 ファクトチェック → 3-6 書き直し → 3-7 評価セット・指標・ラベル付けモデルの確定
+  - [ ] 3-3 構成案(2段階方式 5927467。診断と改善は報告待ち) → 3-4 スライド仕様 → 3-5 ファクトチェック → 3-6 書き直し → 3-7 評価セット・指標・ラベル付けモデルの確定
   - 3-1b 図が中心のページの扱い(文字が少ない14ページ。費用と効果を見て判断)
 - [ ] P4 pptx生成・図表・講師ノート(1/23〜2/5)。正式テンプレートの再解析(12月末配布予定)。lsa run を追加
 - [ ] P5 R-2(第7週)・R-1(第8週) / P6 評価実験・O-3・O-1 / P7 README・説明資料・提出前チェック(毎週0.5h+第10週+最終週)
@@ -118,15 +120,15 @@
 
 ## 6. コミット履歴(主な節目。全履歴は git log)
 - P0〜P1: 2706341 Initial / 96f4290 CI / d6f60b5 予算ガード / 7ffd3fa llm.py / 265cbd5 設計書v0.2 / ae8111a 目標水準 / 68e919f 設計書v1.0 / 6407e32 方針文書
-- P2: f37e01a 調査パイプライン / 76ca891 取得ログ / abce643 方針文書・整合性テスト。P3: 1326ddd 参考資料の読み込み / 0e16877 根拠ID・lsa evidence / 9f13cb1 根拠の索引 / 02ee718 構成案・lsa outline / 8e0979c 検査の強化 / 2b97166 再試行の改善(後に2段階方式で置き換え)
+- P2: f37e01a 調査パイプライン / 76ca891 取得ログ / abce643 方針文書・整合性テスト。P3: 1326ddd 参考資料の読み込み / 0e16877 根拠ID・lsa evidence / 9f13cb1 根拠の索引 / 02ee718 構成案・lsa outline / 8e0979c 検査の強化 / 2b97166 再試行の改善 / 5927467 2段階方式 / 7969c7a 構成案の指標
 - P2b・P2c: 3bd8091 方針(取得しない) / 359e4ab・f9e0277 設定 / 16fb4b1 記録 / b2008ac 出典一覧 / 5973aed arxiv.org の間隔(15秒) / 60b06bb・4be80ae 方針文書 / 45a634d・252903b 設計書 v1.0.1・v1.0.2
-- worklog: ebee320 再計画 / ab53f81 P2b完了 / 1a6f9d5 3-2完了 / 7f97752 切れていた作業ログの復元 / ec49255 構成案の改善(origin/main、12/23 10:5x)
-テスト: pytest 151件成功(12/23 10:5x。2段階方式では152件の見込み)。Actions: 緑(12/23 確認)
-未コミット: src/lsa/outline.py・tests/test_outline.py(2段階方式)、docs/results/*/outline_metrics.md(再実行後)、docs/worklog.md(本更新)
+- worklog: ebee320 再計画 / ab53f81 P2b完了 / 1a6f9d5 3-2完了 / 7f97752 切れていた作業ログの復元 / ec49255 構成案の改善 / 0180337 2段階方式(origin/main、12/23 11:0x)
+テスト: pytest 154件成功(12/23 11:0x。診断の追加後は161件の見込み)。Actions: 緑(12/23 確認)
+未コミット: src/lsa/outline_diag.py・tests/test_outline_diag.py(診断)、docs/worklog.md(本更新)
 
 
 ## 7. 未解決・確認事項
-- 構成案の2段階方式の結果(problems、章立ての妥当性、参考資料の利用率)。参考資料の利用率(git_github 56〜78%、ai_agent 21〜56%)の目標を決めるか
+- 構成案の内容の改善(上記の懸念)。参考資料の利用率(git_github 34.5%、ai_agent 49.3%)の目標を決めるか。high の付与の基準(ai_agent で13枚/21枚は多い)
 - 取得しない情報源(OpenAI・Anthropic)の内容が必要な主張の扱い(参考資料を根拠に、取れなければ「確認できない」。Phase 3で運用確認)
 - 日本語の検索(BM25風)の精度。足りなければ LLM による再ランキング(リクエスト数に注意)
 - 根拠の索引が Webキャッシュの内容に依存(キャッシュを作り直すと節の SHA-256 が変わる可能性)
@@ -142,7 +144,7 @@
 ## 8. 履歴(要約。詳細は git log)
 - 12/2 計画作成 / 12/12 P0完了(約4日遅れ)、テンプレ解析、案A決定、CI・予算ガード・llm.py / 12/13 safety・fetch・search・sources、設計書v0.2
 - 12/19 再計画(約87h)、取得ログ・方針文書、参考資料の読み込み、Gemini学習利用の確認 / 12/20 設計書v1.0、方針文書。openai.com 系・anthropic.com・書籍を取得しない方針へ変更、再生成(P2b完了)
-- 12/22 運営の回答(12/21)を受け、判断基準を明文化。arxiv.org を15秒に / 12/23 docs.github.com は継続、git-scm のライセンス確認(P2c完了)。3-2 根拠ID・索引、設計書v1.0.2、3-3 構成案。作業ログが途中で切れたのを復元(7f97752)。構成案の改善を3回試したが悪化 → 2段階方式(章立て→章ごとのスライド生成、枚数は決定的に配分)に変更(12:00)
+- 12/22 運営の回答(12/21)を受け、判断基準を明文化。arxiv.org を15秒に / 12/23 docs.github.com は継続、git-scm のライセンス確認(P2c完了)。3-2 根拠ID・索引、設計書v1.0.2、3-3 構成案。作業ログが途中で切れたのを復元(7f97752)。構成案の改善を3回試して悪化 → 2段階方式に変更し、2題材とも30枚・問題なし(5927467)。内容面の懸念があり、診断を追加(11:30)
 
 
 ## 9. AIへの依頼ルール(新しいチャットへの引き継ぎ用)
