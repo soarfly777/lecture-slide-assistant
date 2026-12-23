@@ -83,6 +83,41 @@ def cmd_refdoc(args) -> int:
     return 0
 
 
+def cmd_evidence(args) -> int:
+    from dotenv import load_dotenv
+
+    from lsa.evidence import build_topic_evidence, index_path, load_web_texts, write_index
+    from lsa.refdoc import load_reference_pages
+
+    load_dotenv()
+    topic = load_topic(args.topic)
+    records = list(SourceStore(records_path(topic.id)).load().values())
+    if not records:
+        print(f"保存済みの出典記録がありません: {records_path(topic.id)}")
+        return 1
+    pages = []
+    if topic.reference_files:
+        try:
+            pages = load_reference_pages(topic.reference_files)
+        except (FileNotFoundError, ValueError) as error:
+            print(f"参考資料を読み込めません: {error}")
+            return 1
+    items, stats = build_topic_evidence(topic.id, pages, records, load_web_texts())
+    print(
+        f"topic={topic.id} ref={stats.ref} section={stats.section} "
+        f"point={stats.point} total={len(items)}"
+    )
+    for url in stats.without_text:
+        print(f"  本文なし(要点のみ): {url}")
+    if args.dry_run:
+        print("dry-run: 索引は書き出していません")
+        return 0
+    path = index_path(topic.id)
+    write_index(path, items)
+    print(f"wrote {path}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="lsa")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -96,6 +131,10 @@ def main(argv=None) -> int:
     refdoc = sub.add_parser("refdoc", help="参考資料PDFの読み込みと診断(本文は出力しない)")
     refdoc.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     refdoc.set_defaults(func=cmd_refdoc)
+    evidence = sub.add_parser("evidence", help="根拠の索引の生成(ID・文字数・SHA-256のみ。本文は出力しない)")
+    evidence.add_argument("--topic", required=True, help="題材設定TOMLのパス")
+    evidence.add_argument("--dry-run", action="store_true", help="索引を書き出さず、件数だけ表示")
+    evidence.set_defaults(func=cmd_evidence)
     args = parser.parse_args(argv)
     return args.func(args)
 
