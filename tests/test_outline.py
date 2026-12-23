@@ -23,7 +23,7 @@ from lsa.refdoc import RefPage
 from lsa.safety import UNTRUSTED_SYSTEM_NOTICE
 from lsa.sources import SourceRecord
 
-KNOWN = {"ref:t:p1", "ref:t:p2", "Sabc12345#k1", "Sabc12345#k2"}
+KNOWN = {"ref:t:p1", "ref:t:p2", "Sabc12345#k1", "Sabc12345#k2", "Sabc12345#k3"}
 
 
 class FakeBackend:
@@ -57,7 +57,7 @@ def make_llm(tmp_path, payloads):
     return llm, backend
 
 
-def _topic(slide_count=5):
+def _topic(slide_count=7):
     return TopicConfig(
         id="t",
         title="題材",
@@ -115,8 +115,10 @@ def _good_payload():
         "slides": [
             _slide("cover", "表紙", []),
             _slide("chapter", "章1", []),
-            _slide("body", "本文A", ["ref:t:p1"]),
-            _slide("body", "本文B", ["ref:t:p2", "Sabc12345#k1"], "high"),
+            _slide("body", "本文A", ["ref:t:p1", "Sabc12345#k1"]),
+            _slide("body", "本文B", ["ref:t:p2", "Sabc12345#k2"], "high"),
+            _slide("chapter", "章2", []),
+            _slide("body", "本文C", ["ref:t:p1", "Sabc12345#k3"]),
             _slide("summary", "まとめ", []),
         ]
     }
@@ -176,23 +178,49 @@ def test_check_outline_reports_problems():
     assert any("重複" in problem for problem in problems)
     assert any("索引にない" in problem for problem in problems)
     good = parse_outline("t", _good_payload(), KNOWN)
-    assert check_outline(good, slide_count=5) == []
+    assert check_outline(good, slide_count=7, points_available=True) == []
+
+
+def test_check_outline_flags_too_many_chapters():
+    slides = [_s(1, "cover", "表紙", [])]
+    slides += [_s(number, "chapter", f"章{number}", []) for number in range(2, 9)]
+    slides.append(_s(9, "summary", "まとめ", []))
+    problems = check_outline(Outline("t", slides, []), slide_count=9)
+    assert any("chapter が 7 枚" in problem for problem in problems)
+
+
+def test_check_outline_requires_points_for_high_volatility():
+    high = SlideOutline(3, "body", "本文", "目的", "メッセージ", ["ref:t:p1"], "high")
+    slides = [
+        _s(1, "cover", "表紙", []),
+        _s(2, "chapter", "章1", []),
+        high,
+        _s(4, "chapter", "章2", []),
+        _s(5, "summary", "まとめ", []),
+    ]
+    outline = Outline("t", slides, [])
+    with_points = check_outline(outline, slide_count=5, points_available=True)
+    assert any("スライド 3" in problem and "#k" in problem for problem in with_points)
+    assert any("3件以上" in problem for problem in with_points)
+    without_points = check_outline(outline, slide_count=5, points_available=False)
+    assert not any("#k" in problem for problem in without_points)
 
 
 def test_compute_metrics_counts_usage():
     outline = parse_outline("t", _good_payload(), KNOWN)
     metrics = compute_metrics(outline, {"ref:t:p1", "ref:t:p2"})
-    assert metrics["slides"] == 5
-    assert metrics["roles"] == {"body": 2, "chapter": 1, "cover": 1, "summary": 1}
+    assert metrics["slides"] == 7
+    assert metrics["roles"] == {"body": 3, "chapter": 2, "cover": 1, "summary": 1}
     assert metrics["ref_pages_used"] == 2
     assert metrics["ref_coverage"] == 1.0
-    assert metrics["points_used"] == 1
+    assert metrics["points_used"] == 3
     assert metrics["high_volatility"] == 1
 
 
 def test_generate_outline_succeeds_on_first_attempt(tmp_path):
     llm, backend = make_llm(tmp_path, [_good_payload()])
-    result = generate_outline(_topic(), _pages(), [_record(["要点1", "要点2"])], llm)
+    record = _record(["要点1", "要点2", "要点3"])
+    result = generate_outline(_topic(), _pages(), [record], llm)
     assert result.attempts == 1
     assert result.problems == []
     assert len(backend.prompts) == 1
@@ -204,7 +232,8 @@ def test_generate_outline_succeeds_on_first_attempt(tmp_path):
 def test_generate_outline_retries_with_feedback(tmp_path):
     bad = {"slides": [_slide("body", "だけ", ["ref:t:p1"])]}
     llm, backend = make_llm(tmp_path, [bad, _good_payload()])
-    result = generate_outline(_topic(), _pages(), [_record(["要点1"])], llm)
+    record = _record(["要点1", "要点2", "要点3"])
+    result = generate_outline(_topic(), _pages(), [record], llm)
     assert result.attempts == 2
     assert result.problems == []
     assert "前回の出力の問題" in backend.prompts[1]

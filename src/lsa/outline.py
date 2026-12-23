@@ -17,6 +17,9 @@ RESULTS_DIR = ROOT / "docs" / "results"
 ROLES = ("cover", "chapter", "body", "summary")
 VOLATILITY = ("high", "low")
 SLIDE_TOLERANCE = 3
+MIN_CHAPTERS = 2
+MAX_CHAPTERS = 5
+MIN_POINTS_USED = 3
 MAX_REF_CHARS = 2500
 MAX_ATTEMPTS = 2
 FENCE = "`" * 3
@@ -42,12 +45,13 @@ SYSTEM_INSTRUCTIONS = "\n".join(
         + json.dumps(_EXAMPLE, ensure_ascii=False),
         "規則:",
         "1. スライド数は目標枚数に近づける(±3枚以内)。1枚目は cover、最後は summary にする。",
-        "2. chapter(章の区切り)は2〜5枚にする。",
-        "3. body(本文)は、参考資料のページ(ref:で始まるID)を中心に、根拠を1つ以上つける。出典の要点(#kのID)は、参考資料にない最新情報や補足に限って使う。",
+        "2. chapter(章の区切り)は2〜5枚にする。6枚以上にしない。",
+        "3. body(本文)は、参考資料のページ(ref:で始まるID)を中心に、根拠を1つ以上つける。",
         "4. evidence_ids には、入力に現れるIDだけを使う。新しいIDを作らない。",
         "5. 参考資料や出典の文章をそのまま写さず、自分の言葉で書く。",
         "6. 製品名・バージョン・価格・仕様など、変わりやすい内容を含むスライドは volatility を high にする。",
         "7. title は30字以内、purpose と key_message は各1文にする。",
+        "8. 出典の要点(#kのID)が入力にある場合は、参考資料にない最新情報や補足として、全体で3件以上を根拠に使う。volatility が high の body には、#kのIDを1つ以上つける。",
     ]
 )
 
@@ -151,7 +155,12 @@ def parse_outline(topic_id: str, data: dict, known_ids: set[str]) -> Outline:
     return Outline(topic_id=topic_id, slides=slides, dropped_ids=dropped)
 
 
-def check_outline(outline: Outline, slide_count: int, tolerance: int = SLIDE_TOLERANCE) -> list[str]:
+def check_outline(
+    outline: Outline,
+    slide_count: int,
+    tolerance: int = SLIDE_TOLERANCE,
+    points_available: bool = False,
+) -> list[str]:
     problems: list[str] = []
     total = len(outline.slides)
     if abs(total - slide_count) > tolerance:
@@ -160,9 +169,31 @@ def check_outline(outline: Outline, slide_count: int, tolerance: int = SLIDE_TOL
         problems.append("1枚目が cover ではありません")
     if outline.slides[-1].role != "summary":
         problems.append("最後のスライドが summary ではありません")
+    chapters = sum(1 for slide in outline.slides if slide.role == "chapter")
+    if not MIN_CHAPTERS <= chapters <= MAX_CHAPTERS:
+        problems.append(
+            f"chapter が {chapters} 枚です({MIN_CHAPTERS}〜{MAX_CHAPTERS}枚にしてください)"
+        )
     for slide in outline.slides:
         if slide.role == "body" and not slide.evidence_ids:
             problems.append(f"本文スライド {slide.no} に有効な根拠IDがありません")
+    if points_available:
+        for slide in outline.slides:
+            has_point = any("#k" in value for value in slide.evidence_ids)
+            if slide.role == "body" and slide.volatility == "high" and not has_point:
+                problems.append(
+                    f"変化しやすい(high)本文スライド {slide.no} に出典の要点(#k)がありません"
+                )
+        used = {
+            value
+            for slide in outline.slides
+            for value in slide.evidence_ids
+            if "#k" in value
+        }
+        if len(used) < MIN_POINTS_USED:
+            problems.append(
+                f"出典の要点(#k)の利用が {len(used)} 件です({MIN_POINTS_USED}件以上にしてください)"
+            )
     positions: dict[str, list[int]] = {}
     for slide in outline.slides:
         positions.setdefault(slide.title, []).append(slide.no)
@@ -237,6 +268,7 @@ def generate_outline(
     point_list = [item for record in records for item in point_items(record)]
     ref_ids = {item.id for item in ref_list}
     known_ids = ref_ids | {item.id for item in point_list}
+    points_available = bool(point_list)
     system = UNTRUSTED_SYSTEM_NOTICE + "\n\n" + SYSTEM_INSTRUCTIONS
     feedback: list[str] | None = None
     last_error: ValueError | None = None
@@ -254,7 +286,7 @@ def generate_outline(
             last_error = error
             feedback = [f"出力の形式が不正でした: {error}"]
             continue
-        problems = check_outline(outline, topic.slide_count)
+        problems = check_outline(outline, topic.slide_count, points_available=points_available)
         best = (outline, problems)
         if not problems:
             return OutlineResult(outline, problems, attempt, ref_ids)
