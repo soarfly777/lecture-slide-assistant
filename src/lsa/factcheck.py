@@ -513,8 +513,16 @@ def main(argv=None) -> int:
             print(f"  {item.cid:<7} {item.kind:<8} {item.verdict:<12} {flag} {'、'.join(item.review_reasons)}")
     today = date.today()
     records_by_id = {record.id: record for record in records}
+    from lsa.guard import mask_copied_claims
+
+    source_texts = [page.text for page in pages] + list(load_web_texts().values())
+    masked, hidden = mask_copied_claims(result.verdicts, source_texts)
+    report_result = FactResult(masked, result.calls, result.failed_chapters, result.model)
     write_factcheck_json(factcheck_json_path(topic.id), topic.id, result)
-    write_factcheck_report(factcheck_report_path(topic.id), topic, result, records_by_id, today)
+    write_factcheck_report(
+        factcheck_report_path(topic.id), topic, report_result, records_by_id, today
+    )
+    print(f"配布資料・出典と30字以上一致するため非掲載にした主張: {hidden} 件")
     write_factcheck_metrics(factcheck_metrics_path(topic.id), topic, result, today)
     print(f"wrote {factcheck_json_path(topic.id)} (コミットしない)")
     print(f"wrote {factcheck_report_path(topic.id)}")
