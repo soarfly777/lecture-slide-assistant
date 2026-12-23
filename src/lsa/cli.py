@@ -172,6 +172,73 @@ def cmd_outline(args) -> int:
     return 0
 
 
+def cmd_write(args) -> int:
+    import json
+
+    from dotenv import load_dotenv
+
+    from lsa.llm import LLMClient
+    from lsa.outline import outline_json_path
+    from lsa.refdoc import load_reference_pages
+    from lsa.write import (
+        compute_spec_metrics,
+        generate_spec,
+        slide_chars,
+        spec_json_path,
+        spec_metrics_path,
+        write_spec_json,
+        write_spec_report,
+    )
+
+    load_dotenv()
+    topic = load_topic(args.topic)
+    outline_path = outline_json_path(topic.id)
+    if not outline_path.exists():
+        print(f"構成案がありません。先に lsa outline を実行してください: {outline_path}")
+        return 1
+    outline_slides = json.loads(outline_path.read_text(encoding="utf-8"))["slides"]
+    records = list(SourceStore(records_path(topic.id)).load().values())
+    if not records:
+        print(f"保存済みの出典記録がありません: {records_path(topic.id)}")
+        return 1
+    try:
+        pages = load_reference_pages(topic.reference_files)
+    except (FileNotFoundError, ValueError) as error:
+        print(f"参考資料を読み込めません: {error}")
+        return 1
+    llm = LLMClient.from_env()
+    try:
+        result = generate_spec(
+            topic, outline_slides, pages, records, llm, cache_tag=args.cache_tag
+        )
+    except ValueError as error:
+        print(f"失敗: {error}")
+        return 1
+    metrics = compute_spec_metrics(result)
+    print(
+        f"topic={topic.id} body={metrics['body']} calls={metrics['calls']} "
+        f"claims={metrics['claims']} cited_rate={metrics['cited_rate']:.1%} "
+        f"over_limit={metrics['over_limit']} trimmed={metrics['trimmed']} "
+        f"retitled={metrics['retitled']} problems={len(result.problems)}"
+    )
+    for problem in result.problems:
+        print(f"  PROBLEM {problem}")
+    if args.show:
+        for slide in result.slides:
+            print(
+                f"  {slide.no:>2} {slide.role:<8} {slide_chars(slide):>3}字 "
+                f"主張{len(slide.claims)} {slide.diagram:<8} {slide.title}"
+            )
+    json_path = spec_json_path(topic.id)
+    write_spec_json(json_path, topic.id, result.slides)
+    report_path = spec_metrics_path(topic.id)
+    write_spec_report(report_path, topic, result, date.today())
+    print(f"wrote {json_path} (コミットしない)")
+    print(f"wrote {report_path}")
+    print(f"llm_spent_usd={llm.guard.spent():.6f}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="lsa")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -194,6 +261,11 @@ def main(argv=None) -> int:
     outline.add_argument("--show", action="store_true", help="タイトル一覧を手元の画面に表示")
     outline.add_argument("--cache-tag", default="default", help="LLMの応答キャッシュの区別(再現性の評価用)")
     outline.set_defaults(func=cmd_outline)
+    write = sub.add_parser("write", help="スライド仕様の生成と機械検証(本体は output/ に出力。指標のみコミット)")
+    write.add_argument("--topic", required=True, help="題材設定TOMLのパス")
+    write.add_argument("--show", action="store_true", help="スライドごとの文字数・主張数を手元の画面に表示")
+    write.add_argument("--cache-tag", default="default", help="LLMの応答キャッシュの区別(再現性の評価用)")
+    write.set_defaults(func=cmd_write)
     args = parser.parse_args(argv)
     return args.func(args)
 
