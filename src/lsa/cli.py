@@ -118,6 +118,60 @@ def cmd_evidence(args) -> int:
     return 0
 
 
+def cmd_outline(args) -> int:
+    from dotenv import load_dotenv
+
+    from lsa.llm import LLMClient
+    from lsa.outline import (
+        compute_metrics,
+        generate_outline,
+        metrics_path,
+        outline_json_path,
+        write_metrics_report,
+        write_outline_json,
+    )
+    from lsa.refdoc import load_reference_pages
+
+    load_dotenv()
+    topic = load_topic(args.topic)
+    records = list(SourceStore(records_path(topic.id)).load().values())
+    if not records:
+        print(f"保存済みの出典記録がありません: {records_path(topic.id)}")
+        return 1
+    if not topic.reference_files:
+        print("この題材には reference_files が設定されていません")
+        return 1
+    try:
+        pages = load_reference_pages(topic.reference_files)
+    except (FileNotFoundError, ValueError) as error:
+        print(f"参考資料を読み込めません: {error}")
+        return 1
+    llm = LLMClient.from_env()
+    try:
+        result = generate_outline(topic, pages, records, llm, cache_tag=args.cache_tag)
+    except ValueError as error:
+        print(f"失敗: {error}")
+        return 1
+    metrics = compute_metrics(result.outline, result.ref_ids)
+    print(
+        f"topic={topic.id} slides={metrics['slides']} attempts={result.attempts} "
+        f"problems={len(result.problems)} ref_coverage={metrics['ref_coverage']:.1%}"
+    )
+    for problem in result.problems:
+        print(f"  PROBLEM {problem}")
+    if args.show:
+        for slide in result.outline.slides:
+            print(f"  {slide.no:>2} {slide.role:<8} {slide.title}")
+    json_path = outline_json_path(topic.id)
+    write_outline_json(json_path, result.outline)
+    report_path = metrics_path(topic.id)
+    write_metrics_report(report_path, topic, result, date.today())
+    print(f"wrote {json_path} (コミットしない)")
+    print(f"wrote {report_path}")
+    print(f"llm_spent_usd={llm.guard.spent():.6f}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="lsa")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -135,6 +189,11 @@ def main(argv=None) -> int:
     evidence.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     evidence.add_argument("--dry-run", action="store_true", help="索引を書き出さず、件数だけ表示")
     evidence.set_defaults(func=cmd_evidence)
+    outline = sub.add_parser("outline", help="構成案の生成と機械検証(本体は output/ に出力。指標のみコミット)")
+    outline.add_argument("--topic", required=True, help="題材設定TOMLのパス")
+    outline.add_argument("--show", action="store_true", help="タイトル一覧を手元の画面に表示")
+    outline.add_argument("--cache-tag", default="default", help="LLMの応答キャッシュの区別(再現性の評価用)")
+    outline.set_defaults(func=cmd_outline)
     args = parser.parse_args(argv)
     return args.func(args)
 
