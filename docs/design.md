@@ -1,5 +1,5 @@
 # 設計書 PJT05 講義資料作成支援ツール
-版: v1.0.1(2026-12-20)。v1.0(12/20)からの変更は末尾の変更履歴に記載
+版: v1.0.2(2026-12-23)。v1.0.1(12/20)からの変更は末尾の変更履歴に記載
 
 ## 1. 課題の捉え方と重点
 - 3課題(調査と更新の負担 / 内容の正確さ / スライド作成の作業量)すべてに対応する。
@@ -13,10 +13,10 @@
 1. 入力: 題材設定(TOML)、参考資料(リポジトリ外)、実行モード
 2. 参考資料の読み込み(refdoc.py): ページ単位でテキスト化し、キャッシュ(コミットしない)
 3. 調査: 許可ドメインの直接取得(robots.txt順守。HTML、テキスト、Markdownに対応)+Tavily補助 → 出典記録(SourceRecord)と取得ログ
-4. 節分割と証拠管理: 参考資料はページ、Web出典は節を単位とし、根拠IDを付ける(5章)
-5. 構成案の作成(約30枚)
+4. 節分割と根拠の索引(evidence.py。LLMなし): 参考資料はページ、Web出典は節と要点を単位とし、根拠IDを付けて索引にする(5章)
+5. 構成案の作成(約30枚)。LLMの出力は、根拠IDの存在・枚数・カバレッジを機械検証する
 6. 本文の作成: スライド仕様(SlideSpec, JSON)。事実の主張ごとに根拠IDを付ける。講師ノート(O-4)と図表の種類(O-2)も仕様に含める
-7. ファクトチェック: 主張を抽出 → 根拠と照合 → 支持/不支持/確認不能 + 根拠
+7. ファクトチェック: 主張抽出 → 索引から候補の根拠を絞り込み(語の重なりによる簡易ランキング、LLMなし) → 絞り込んだ根拠だけをLLMに渡して照合 → 支持/不支持/確認不能 + 根拠
 8. 書き直し: 不支持の主張を修正し、再判定(最大2回)
 9. pptx生成: テンプレートのレイアウトと素材集の図形を複製(編集可能な要素のみ)
 10. 見た目検査(R-1): LibreOfficeで画像化 → ルール検査 → 必要な場合のみ画像入力LLM → 自動修正(最大2回)
@@ -28,32 +28,36 @@
 | online | 検索(Tavily)と起点URLから調査し、全工程を実行 | Geminiの鍵(課金)、Tavilyの鍵、ネットワーク |
 | fallback | 起点URLの直接取得のみ。Tavilyなし(有償の検索サービスに依存しない) | Geminiの鍵(課金)、ネットワーク |
 | replay | 保存済みの出典記録(URL・タイトル・取得日時・要点)から、調査せずに実行 | 出典の一覧表示までは不要。構成以降の生成を含める段階からはGeminiの鍵 |
-- コマンド(実装済): lsa research --topic <TOML> --mode <online|fallback|replay> / lsa sources --topic <TOML> / lsa refdoc --topic <TOML>(参考資料の診断。本文は出力しない)
+- コマンド(実装済): lsa research --topic <TOML> --mode <online|fallback|replay> / lsa sources --topic <TOML> / lsa refdoc --topic <TOML>(参考資料の診断。本文は出力しない) / lsa evidence --topic <TOML> [--dry-run](根拠の索引の生成。ID・文字数・SHA-256のみ。本文は出力しない)
 - 全工程の lsa run --topic <TOML> --mode <mode> は、Phase 4で追加する。段階: P2 調査と一覧、P3 構成〜ファクトチェック、P4 pptx生成
 - 3モードとも同じコマンドで、モードだけ切り替える
-- replayの限界: 保存記録は要点(言い換え)のみで、取得本文は保存しない。そのためreplayのファクトチェックの根拠は要点に限られる。M-6の「保存記録からも再生成」はこの範囲で満たす
+- replayの限界: 保存記録は要点(言い換え)のみで、取得本文は保存しない。そのためreplayのファクトチェックの根拠は要点(#k)に限られる。M-6の「保存記録からも再生成」はこの範囲で満たす
 
 ## 4. モジュール構成(src/lsa/、フラット)
 - 実装済: config.py(題材設定、tomllib) / llm.py(Gemini標準API=generate_content、予算ガード、RPM制御、429再試行、応答キャッシュ) / budget.py /
-  safety.py(外部文章の隔離・検出) / fetch.py(Fetcher。robots.txt確認・取得・ホスト別の間隔) / search.py(Tavily) / sources.py(出典記録・鮮度) /
-  research.py(調査パイプライン) / report.py(出典一覧) / refdoc.py(参考資料PDFの読み込み、pypdf) / cli.py
+  safety.py(外部文章の隔離・検出) / fetch.py(Fetcher。robots.txt確認・取得・ホスト別の間隔(arxiv.org は15秒)) / search.py(Tavily) / sources.py(出典記録・鮮度) /
+  research.py(調査パイプライン) / report.py(出典一覧) / refdoc.py(参考資料PDFの読み込み、pypdf) / evidence.py(根拠ID・節分割・簡易検索・索引) / cli.py
 - 予定: outline.py / write.py / factcheck.py / build_pptx.py / render.py /
   visual_check.py(見た目検査。標準ライブラリ inspect と同名を避ける) / review_report.py(講師向け確認レポート R-2) /
   sandbox.py(O-3と評価の機械検証の共通基盤) / update.py(O-1)
 - 開発用(READMEで明記): ping.py / *_smoke.py / analyze_template*.py
-- 設定・データ: configs/topics/*.toml / configs/pricing.json / data/records/(コミット) / data/cache/(コミットしない) / docs/results/ / docs/source_policy.md / docs/evidence/targets.md
+- 設定・データ: configs/topics/*.toml / configs/pricing.json / data/records/(コミット) / data/evidence/(コミット。索引のみ) / data/cache/(コミットしない) / docs/results/ / docs/source_policy.md / docs/evidence/targets.md
 - 整合性テスト: tests/test_consistency.py(題材設定、記録、出典一覧、環境変数、依存関係、追跡ファイル、CI、方針文書の許可ドメイン。設定と保存記録の食い違いも検出する)
 
 ## 5. データ仕様
 - SourceRecord(実装済): id, url, title, publisher, source_type(primary/secondary), published_at, modified_at, modified_source(meta/http_header),
   retrieved_at, version_hint, is_archived_version, key_points(言い換え、最大6件), injection_flags, content_sha256, content_date, relevance(0〜5)
-  - 保存先: data/records/<題材ID>/sources.jsonl(メタデータと言い換えた要点のみ。本文は保存せずSHA-256のみ)
+  - 保存先: data/records/<題材ID>/sources.jsonl(メタデータと言い換えた要点のみ。本文は保存せずSHA-256のみ)。出典ID は "S" + URL(#以降と末尾の / を除く)のSHA-1の先頭8桁
 - 取得ログ(実装済): data/records/<題材ID>/fetch_log.jsonl。url, final_url, fetched, robots(allowed/disallowed/unknown), result(recorded またはスキップ理由), logged_at(UTC)。直近の実行の結果を上書き。コミットする
   - スキップ理由: robots_disallowed / domain_not_allowed / http_xxx / bad_content_type / too_large / archived_version / duplicate_final_url / empty_text / llm_invalid_output / low_relevance
-- 情報源の利用方針(実装済): docs/source_policy.md。許可ドメインごとに、利用条件・取得方針・状態(確認済/要確認/取得しない)。整合性テストで許可ドメインの記載漏れを検出
-- 根拠ID(Evidence): 参考資料は「ref:<題材ID>:p<ページ>」、Web出典は「<出典ID>#<節>」。主張は根拠IDの一覧を持つ
-  - 長い出典(30,000字を超えるページ)は節単位に分割し、主張ごとに関連する節だけをLLMに渡す。取得本文は data/cache に置き、コミットしない
-  - 図が中心で文字が少ない参考資料のページ(診断で14ページ)は、まず文字のみで扱い、ページ画像をマルチモーダルで補うかは費用と効果を見て判断する(3-1b)
+- 情報源の利用方針(実装済): docs/source_policy.md。判断基準(利用条件・取得方法・出典と帰属)、運営の回答、ドメインごとの利用条件・取得方針・状態(確認済/取得しない)。整合性テストで許可ドメインの記載漏れを検出
+- 根拠ID(Evidence。実装済 evidence.py)
+  - 参考資料のページ: ref:<題材ID>:p<ページ>。参考資料が複数なら ref:<題材ID>:d<資料番号>:p<ページ>。文字のないページは対象外
+  - Web出典の節: <出典ID>#s<番号>。取得本文を、見出し行(#)と最大1,500字で分割(30,000字を超える長いページも節単位で扱える)
+  - 保存済みの要点: <出典ID>#k<番号>。replay モードでも使える
+  - 索引: data/evidence/<題材ID>/index.jsonl(コミットする)。項目は id, kind(ref/section/point), source, locator, chars, sha256 のみで、参考資料・Webの本文は入れない。実績(2026-12-23): git_github 370件(ref 55 / section 231 / point 84)、ai_agent 750件(ref 71 / section 607 / point 72)
+  - 本文の取得元: 参考資料は data/cache/refdocs、Webは data/cache/web(取得時の最終URLを正規化して出典記録のURLと照合)。キャッシュがない環境(新規クローン)では節が作れないため、lsa evidence は --dry-run で件数を確認し、索引を上書きしない
+  - 候補の絞り込み: 英数字の語と日本語のバイグラムによるBM25風のランキング(LLMなし)。最終判定だけをLLMが行う
 - Claim: id, slide_no, text, kind(製品名/数値/日付/仕様/コマンド), volatility(high/low), evidence_ids, verdict, evidence_note, needs_review, reason
 - SlideSpec: no, role(表紙/章/本文/図表など), title, blocks, diagram(種類: flow/table/chart/loop/なし と、その内容), notes(要点と出典。O-4), claims
 
@@ -73,15 +77,17 @@
 - 完成物は「講師が確認して使うドラフト」。講師確認なしで受講生に出さない前提をレポートの冒頭に明記
 - 取得した外部文章は「データ」として扱い、中の指示には従わない。区切りで隔離し、不可視文字を除去し、出力はJSON仕様に限定し、取得文からツール実行はしない
 - 指示らしい文面は検出してログに残し、出典一覧の注意に出す(例: 公式ドキュメントに含まれるAIエージェント向けの案内)。Phase 3で、指示を含む入力でのテストを追加する
-- 転載禁止: 本文は言い換え、出典を示す。原文30字以上の一致は破棄。取得本文はコミットしない(data/cache は .gitignore)
-- robots.txt を毎回確認(取得不能は拒否)し、許可ドメイン・HTTPSのみ・リダイレクトも再確認する。同一ホストは1秒以上、arxiv.org は3秒以上の間隔を空ける
-- 利用規約は docs/source_policy.md で管理する。自動取得を禁じる条項があり公開ページが対象か判断が難しい情報源(openai.com 系、anthropic.com)と、ライセンス条件が Apache-2.0 の公開物と合うか判断が難しい情報源(git-scm.com の書籍)は、取得しない(運営の回答 2026-12-20: 判断が難しい場合は取得を控える)
+- 転載禁止: 本文は言い換え、出典を示す。原文30字以上の一致は破棄。取得本文はコミットしない(data/cache は .gitignore)。根拠の索引にも本文を入れない
+- 情報源の判断基準(運営の回答 2026-12-21 を反映。docs/source_policy.md): 取得してよいのは、①利用条件(ライセンス・規約が言い換えと出典表示を認める) ②取得方法(利用規約と robots.txt(Disallow と Crawl-delay を含む)が自動取得を認める。制限の不正な迂回はしない) ③出典と帰属の記録 を自分で確認し、説明できる情報源だけ。確認できない・判断が難しい場合は取得しない。取得頻度が低いこと、件数が少ないこと、本文を保存しないことは、②の根拠にならない
+- 取得の制限: HTTPS・許可ドメインのみ。robots.txt を毎回確認(取得不能は拒否)し、リダイレクトも再確認する。同一ホストは1秒以上、arxiv.org は robots.txt の Crawl-delay に合わせて15秒以上の間隔を空ける
+- 取得しない情報源: 自動取得を禁じる条項があり公開ページが対象か判断できない情報源(openai.com 系、anthropic.com)と、ライセンス条件が Apache-2.0 の公開物と合うか判断が難しい情報源(git-scm.com の書籍)
+- 利用した情報源と利用条件は README に記載する(M-8、M-11 の④)
 - 公式でない情報源(フォーラムなど)は除外。Playwright/Computer Useは使わない
 - 配布資料(テンプレート・参考資料)をLLMに送る処理は、有償プロジェクトの学習利用なし・ログ保存の無効化を確認したうえで行う(学習利用・ログの設定はREADMEと説明資料に証跡を載せる)
 
 ## 8. 出力とコミット可否
-- コミットする: コード、設定、出典記録、取得ログ、出典一覧(メタデータのみ)、ファクトチェック結果、確認要箇所の一覧、レポート、方針文書、目標水準の根拠
-- コミットしない: テンプレート、参考資料、生成pptx、取得本文・参考資料のキャッシュ、APIキー
+- コミットする: コード、設定、出典記録、取得ログ、出典一覧(メタデータのみ)、根拠の索引(本文なし)、ファクトチェック結果、確認要箇所の一覧、レポート、方針文書、目標水準の根拠
+- コミットしない: テンプレート、参考資料、生成pptx、構成案・スライド仕様の本体(参考資料の内容を言い換えた生成物。output/ に置く。指標のみ docs/results/ にコミット)、取得本文・参考資料のキャッシュ、APIキー
 - 説明資料には、生成スライドの全ページ画像(2題材)と、手修正がある場合は修正前後を載せる
 
 ## 9. 予算とレート
@@ -133,10 +139,14 @@
 - ラベル付け・判定に使う具体的なモデル(Phase 3開始時)と、Gemini APIの最新の仕様・価格の再確認
 - 取得しない情報源(openai.com 系、anthropic.com)の内容が必要になる主張の扱い(参考資料を根拠にし、取れない場合は確認できないとして講師確認に回す。Phase 3で運用を確認)
 - git-scm の /docs の関連度がすべて3(閾値ぎりぎり)。使う出典を関連度4以上に絞るかをPhase 3で検討
+- 日本語の根拠の絞り込み(バイグラムのBM25風)の精度。足りなければLLMによる再ランキングを検討(リクエスト数に注意)
+- 根拠の索引がWebキャッシュの内容に依存する(キャッシュを作り直すと節のSHA-256が変わる可能性)。再現性の扱いをPhase 3で検討
+- robots.txt の Crawl-delay を、ホストごとに一般に読み取る改善(現状は arxiv.org を15秒に固定)
 - 評価セットの件数、画像化の方法、ページ画像の扱い(3-1b)
 
 ## 変更履歴
-- v1.0.1(2026-12-20): 運営の回答(判断が難しい場合は取得を控える)に基づき、openai.com 系・anthropic.com・git-scm の書籍を取得しない方針を7章・6章に反映。方針文書の状態に「取得しない」を追加し、未決事項を更新。fetch.py のホスト別間隔(arxiv.org は3秒以上)を反映
+- v1.0.2(2026-12-23): 運営の回答(2026-12-21)に基づく情報源の判断基準を7章に追加。arxiv.org の取得間隔を robots.txt の Crawl-delay に合わせて15秒とした(7章・4章)。根拠ID・節分割・簡易検索・索引(evidence.py、lsa evidence)の仕様と実績を5章・3章・4章・2章に反映。生成物(構成案・スライド仕様の本体)をコミットしない方針を8章に追加。未決事項を更新
+- v1.0.1(2026-12-20): 運営の回答(判断が難しい場合は取得を控える)に基づき、openai.com 系・anthropic.com・git-scm の書籍を取得しない方針を7章・6章に反映。方針文書の状態に「取得しない」を追加し、未決事項を更新。fetch.py のホスト別間隔を反映
 - v1.0(2026-12-20): 取得ログ、方針文書、参考資料の読み込みを実装済みに更新。根拠ID・節分割・証拠管理を追加。目標水準の確定表(docs/evidence/targets.md)と、人手なしの評価方法・限界を10章に記載。R-1/R-2/O-1〜O-4の設計を11章に追加。Windowsでのネットワーク遮断の制約を踏まえたO-3の設計を明記。replayの限界を明記
 - v0.2(2026-12-13): コマンドと実行モードの必要条件を実装に合わせた。モジュール構成をフラットに修正し、report.py(出典一覧)と review_report.py(R-2)、visual_check.py に整理。
   SourceRecord、鮮度ルール、外部情報の扱い、RPM、台帳を実装に合わせた。取得ログとドメイン方針文書を追加。ラベル付けの方針を確定
