@@ -18,10 +18,9 @@ ROLES = ("cover", "chapter", "body", "summary")
 VOLATILITY = ("high", "low")
 SLIDE_TOLERANCE = 3
 MIN_CHAPTERS = 2
-MAX_CHAPTERS = 5
 MIN_POINTS_USED = 3
 MAX_REF_CHARS = 2500
-MAX_ATTEMPTS = 2
+MAX_ATTEMPTS = 3
 FENCE = "`" * 3
 
 _EXAMPLE = {
@@ -45,7 +44,7 @@ SYSTEM_INSTRUCTIONS = "\n".join(
         + json.dumps(_EXAMPLE, ensure_ascii=False),
         "規則:",
         "1. スライド数は目標枚数に近づける(±3枚以内)。1枚目は cover、最後は summary にする。",
-        "2. chapter(章の区切り)は2〜5枚にする。6枚以上にしない。",
+        "2. chapter(章の区切り)は2枚以上、全体の枚数の4分の1以下にする。",
         "3. body(本文)は、参考資料のページ(ref:で始まるID)を中心に、根拠を1つ以上つける。",
         "4. evidence_ids には、入力に現れるIDだけを使う。新しいIDを作らない。",
         "5. 参考資料や出典の文章をそのまま写さず、自分の言葉で書く。",
@@ -80,6 +79,10 @@ class OutlineResult:
     problems: list[str]
     attempts: int
     ref_ids: set[str]
+
+
+def max_chapters(slide_count: int) -> int:
+    return max(MIN_CHAPTERS, slide_count // 4)
 
 
 def parse_json_object(text: str) -> dict:
@@ -163,17 +166,24 @@ def check_outline(
 ) -> list[str]:
     problems: list[str] = []
     total = len(outline.slides)
-    if abs(total - slide_count) > tolerance:
-        problems.append(f"枚数 {total} が目標 {slide_count}±{tolerance} の範囲外です")
+    low = slide_count - tolerance
+    high = slide_count + tolerance
+    if total < low:
+        problems.append(
+            f"枚数 {total} は少なすぎます。{low}〜{high}枚にしてください(あと {low - total} 枚以上増やす)"
+        )
+    elif total > high:
+        problems.append(
+            f"枚数 {total} は多すぎます。{low}〜{high}枚にしてください(あと {total - high} 枚以上減らす)"
+        )
     if outline.slides[0].role != "cover":
         problems.append("1枚目が cover ではありません")
     if outline.slides[-1].role != "summary":
         problems.append("最後のスライドが summary ではありません")
     chapters = sum(1 for slide in outline.slides if slide.role == "chapter")
-    if not MIN_CHAPTERS <= chapters <= MAX_CHAPTERS:
-        problems.append(
-            f"chapter が {chapters} 枚です({MIN_CHAPTERS}〜{MAX_CHAPTERS}枚にしてください)"
-        )
+    limit = max_chapters(slide_count)
+    if not MIN_CHAPTERS <= chapters <= limit:
+        problems.append(f"chapter が {chapters} 枚です({MIN_CHAPTERS}〜{limit}枚にしてください)")
     for slide in outline.slides:
         if slide.role == "body" and not slide.evidence_ids:
             problems.append(f"本文スライド {slide.no} に有効な根拠IDがありません")
@@ -229,6 +239,7 @@ def build_prompt(
     ref_list: list[EvidenceItem],
     records: list[SourceRecord],
     feedback: list[str] | None = None,
+    previous: str | None = None,
 ) -> str:
     lines = [
         f"題材: {topic.title}",
@@ -253,6 +264,12 @@ def build_prompt(
     if feedback:
         lines += ["", "## 前回の出力の問題(修正すること)"]
         lines += [f"- {text}" for text in feedback]
+        if previous:
+            lines += [
+                "",
+                "## 前回の出力(この内容を修正して、全体をJSONで出し直すこと)",
+                previous,
+            ]
     return "\n".join(lines)
 
 
@@ -271,12 +288,13 @@ def generate_outline(
     points_available = bool(point_list)
     system = UNTRUSTED_SYSTEM_NOTICE + "\n\n" + SYSTEM_INSTRUCTIONS
     feedback: list[str] | None = None
+    previous: str | None = None
     last_error: ValueError | None = None
     best: tuple[Outline, list[str]] | None = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        tag = cache_tag if attempt == 1 else f"{cache_tag}-retry"
+        tag = cache_tag if attempt == 1 else f"{cache_tag}-retry{attempt}"
         temperature = 0.2 if attempt == 1 else 0.3
-        prompt = build_prompt(topic, ref_list, records, feedback)
+        prompt = build_prompt(topic, ref_list, records, feedback, previous)
         result = llm.generate(
             prompt, system=system, json_mode=True, temperature=temperature, cache_tag=tag
         )
@@ -287,10 +305,12 @@ def generate_outline(
             feedback = [f"出力の形式が不正でした: {error}"]
             continue
         problems = check_outline(outline, topic.slide_count, points_available=points_available)
-        best = (outline, problems)
+        if best is None or len(problems) <= len(best[1]):
+            best = (outline, problems)
         if not problems:
             return OutlineResult(outline, problems, attempt, ref_ids)
         feedback = problems
+        previous = result.text.strip()
     if best is None:
         raise ValueError(f"構成案を生成できませんでした: {last_error}")
     return OutlineResult(best[0], best[1], MAX_ATTEMPTS, ref_ids)

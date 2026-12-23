@@ -15,6 +15,7 @@ from lsa.outline import (
     check_outline,
     compute_metrics,
     generate_outline,
+    max_chapters,
     parse_json_object,
     parse_outline,
     write_metrics_report,
@@ -171,7 +172,7 @@ def test_check_outline_reports_problems():
         ["ref:t:p99"],
     )
     problems = check_outline(outline, slide_count=10)
-    assert any("枚数" in problem for problem in problems)
+    assert any("枚数" in problem and "少なすぎます" in problem for problem in problems)
     assert any("cover" in problem for problem in problems)
     assert any("summary" in problem for problem in problems)
     assert any("本文スライド 1" in problem for problem in problems)
@@ -187,6 +188,17 @@ def test_check_outline_flags_too_many_chapters():
     slides.append(_s(9, "summary", "まとめ", []))
     problems = check_outline(Outline("t", slides, []), slide_count=9)
     assert any("chapter が 7 枚" in problem for problem in problems)
+
+
+def test_chapter_limit_scales_with_slide_count():
+    assert max_chapters(30) == 7
+    assert max_chapters(5) == 2
+    slides = [_s(1, "cover", "表紙", [])]
+    slides += [_s(number, "chapter", f"章{number}", []) for number in range(2, 9)]
+    slides += [_s(number, "body", f"本文{number}", ["ref:t:p1"]) for number in range(9, 30)]
+    slides.append(_s(30, "summary", "まとめ", []))
+    problems = check_outline(Outline("t", slides, []), slide_count=30)
+    assert not any("chapter" in problem for problem in problems)
 
 
 def test_check_outline_requires_points_for_high_volatility():
@@ -229,7 +241,7 @@ def test_generate_outline_succeeds_on_first_attempt(tmp_path):
     assert backend.systems[0].startswith(UNTRUSTED_SYSTEM_NOTICE)
 
 
-def test_generate_outline_retries_with_feedback(tmp_path):
+def test_generate_outline_retries_with_feedback_and_previous_output(tmp_path):
     bad = {"slides": [_slide("body", "だけ", ["ref:t:p1"])]}
     llm, backend = make_llm(tmp_path, [bad, _good_payload()])
     record = _record(["要点1", "要点2", "要点3"])
@@ -237,14 +249,28 @@ def test_generate_outline_retries_with_feedback(tmp_path):
     assert result.attempts == 2
     assert result.problems == []
     assert "前回の出力の問題" in backend.prompts[1]
-    assert "枚数" in backend.prompts[1]
+    assert "少なすぎます" in backend.prompts[1]
+    assert "前回の出力(この内容を修正して" in backend.prompts[1]
+    assert "だけ" in backend.prompts[1]
+
+
+def test_generate_outline_keeps_best_attempt(tmp_path):
+    almost = _good_payload()
+    almost["slides"][3]["evidence_ids"] = ["ref:t:p2"]
+    worse = {"slides": [_slide("body", "だけ", ["ref:t:p1"])]}
+    llm, backend = make_llm(tmp_path, [almost, worse])
+    record = _record(["要点1", "要点2", "要点3"])
+    result = generate_outline(_topic(), _pages(), [record], llm)
+    assert len(result.outline.slides) == 7
+    assert 0 < len(result.problems) < 5
+    assert result.attempts == 3
 
 
 def test_generate_outline_raises_when_output_is_never_valid(tmp_path):
     llm, backend = make_llm(tmp_path, ["not json"])
     with pytest.raises(ValueError):
         generate_outline(_topic(), _pages(), [_record(["要点1"])], llm)
-    assert len(backend.prompts) == 2
+    assert len(backend.prompts) == 3
 
 
 def test_external_points_are_isolated_in_prompt(tmp_path):
