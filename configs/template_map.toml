@@ -13,6 +13,7 @@ remove_idx = [2, 3, 4, 5]
 notice = { slide = 1, shape = "Google Shape;47;p1" }
 
 [slide_number]
+enabled = false
 slide = 4
 shape = "Google Shape;120;p4"
 

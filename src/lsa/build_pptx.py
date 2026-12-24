@@ -42,7 +42,9 @@ def check_map(library, cfg: dict) -> list[str]:
             library.layout(name)
         except KeyError as error:
             problems.append(str(error.args[0]))
-    refs = [cfg["cover"]["notice"], cfg["slide_number"], cfg["source"]]
+    refs = [cfg["cover"]["notice"], cfg["source"]]
+    if cfg.get("slide_number", {}).get("enabled", True):
+        refs.append(cfg["slide_number"])
     for row in cfg["list"]["rows"]:
         refs.append({"slide": row["slide"], "shape": row["number"]})
         refs.append({"slide": row["slide"], "shape": row["text"]})
@@ -191,7 +193,9 @@ def _add_list(library, slide, blocks, cfg, bounds, no, warnings) -> None:
 
 
 def _add_common(library, slide, cfg, item, warnings) -> None:
-    clone_shape(slide, library.component(cfg["slide_number"]["slide"], cfg["slide_number"]["shape"]))
+    number_cfg = cfg.get("slide_number", {})
+    if number_cfg.get("enabled", True):
+        clone_shape(slide, library.component(number_cfg["slide"], number_cfg["shape"]))
     names = source_names(item.get("sources") or [])
     if not names:
         return

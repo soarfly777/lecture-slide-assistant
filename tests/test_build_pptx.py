@@ -173,4 +173,11 @@ def test_source_names_use_hosts_and_dedupe():
         {"kind": "web", "title": "b", "url": "https://docs.github.com/y"},
     ]
     assert source_names(sources) == ["講義資料", "docs.github.com"]
-    
+
+def test_slide_number_can_be_disabled(tmp_path):
+    library = TemplateLibrary(_make_template(tmp_path))
+    cfg = {**CFG, "slide_number": {**CFG["slide_number"], "enabled": False}}
+    build_presentation(SPEC, library, cfg, fallback_title="題材")
+    names = [shape.name for shape in library.prs.slides[2].shapes]
+    assert "番号の枠" not in names
+      
