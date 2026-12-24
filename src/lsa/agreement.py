@@ -58,12 +58,12 @@ def _ratio(count: int, total: int) -> str:
     return f"{count}/{total} ({count / total * 100:.1f}%)"
 
 
-def agreement_json_path(topic_id: str) -> Path:
-    return OUTPUT_DIR / f"agreement_{topic_id}.json"
+def agreement_json_path(topic_id: str, label: str = "agreement") -> Path:
+    return OUTPUT_DIR / f"{label}_{topic_id}.json"
 
 
-def agreement_metrics_path(topic_id: str) -> Path:
-    return RESULTS_DIR / topic_id / "agreement_metrics.md"
+def agreement_metrics_path(topic_id: str, label: str = "agreement") -> Path:
+    return RESULTS_DIR / topic_id / f"{label}_metrics.md"
 
 
 def write_agreement_metrics(path, topic_title: str, models: tuple[str, str], metrics: dict, calls: int, today: date) -> None:
@@ -71,7 +71,7 @@ def write_agreement_metrics(path, topic_title: str, models: tuple[str, str], met
     kappa = metrics["kappa"]
     kappa_text = "算出不能(判定が1種類のみ)" if kappa is None else f"{kappa:.2f}"
     lines = [
-        f"# 2モデルの判定の一致率: {topic_title}",
+        f"# {'2モデルの判定の一致率' if models[0] != models[1] else '同じモデルの再判定の一致率(判定の安定性)'}: {topic_title}",
         "",
         f"- 出力日: {today.isoformat()}",
         f"- 判定モデル: {models[0]}(既存の判定) / {models[1]}(再判定)",
@@ -105,6 +105,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="lsa.agreement")
     parser.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     parser.add_argument("--model", default=SECOND_MODEL, help="再判定のモデル")
+    parser.add_argument("--label", default="agreement", help="出力ファイル名の識別子")
+    parser.add_argument("--cache-tag", default="agreement", help="応答キャッシュの識別子(同じモデルで再判定するときは変える)")
     args = parser.parse_args(argv)
     topic = load_topic(args.topic)
     first_path = factcheck_json_path(topic.id)
@@ -122,7 +124,7 @@ def main(argv=None) -> int:
         print(f"参考資料を読み込めません: {error}")
         return 1
     judge = make_judge(args.model)
-    result = run_factcheck(topic, spec_slides, pages, records, judge, cache_tag="agreement")
+    result = run_factcheck(topic, spec_slides, pages, records, judge, cache_tag=args.cache_tag)
     first = raw_verdicts(first_data["claims"])
     second = raw_verdicts([asdict(item) for item in result.verdicts])
     metrics = compute_agreement(first, second)
@@ -132,14 +134,14 @@ def main(argv=None) -> int:
         f"failed_chapters={result.failed_chapters} calls={result.calls}"
     )
     rows = [{"cid": cid, "first": first.get(cid), "second": second.get(cid)} for cid in sorted(set(first) | set(second))]
-    json_path = agreement_json_path(topic.id)
+    json_path = agreement_json_path(topic.id, args.label)
     json_path.parent.mkdir(parents=True, exist_ok=True)
     with open(json_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps({"topic": topic.id, "rows": rows}, ensure_ascii=False, indent=2) + "\n")
     models = (str(first_data.get("model", "")), result.model)
-    write_agreement_metrics(agreement_metrics_path(topic.id), topic.title, models, metrics, result.calls, date.today())
+    write_agreement_metrics(agreement_metrics_path(topic.id, args.label), topic.title, models, metrics, result.calls, date.today())
     print(f"wrote {json_path} (コミットしない)")
-    print(f"wrote {agreement_metrics_path(topic.id)}")
+    print(f"wrote {agreement_metrics_path(topic.id, args.label)}")
     print(f"llm_spent_usd={judge.guard.spent():.6f}")
     return 0
 
