@@ -12,6 +12,7 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Cm, Emu
 
 from lsa.config import load_topic
+from lsa.linebreak import apply_phrase_wrap
 from lsa.outline import OUTPUT_DIR
 from lsa.template_lib import (
     TemplateLibrary,
@@ -371,6 +372,12 @@ def build_presentation(
         _set_notes(slide, item)
     library.prs.slides.add_slide(library.layout(cfg["layouts"]["closing"]))
     roles["closing"] += 1
+    wrap_names = {row["text"] for row in cfg["list"]["rows"]}
+    if "flow" in cfg:
+        wrap_names |= {cfg["flow"]["box"]["shape"], cfg["flow"]["last_box"]["shape"]}
+    if "table" in cfg:
+        wrap_names.add(cfg["table"]["shape"])
+    apply_phrase_wrap(library.prs, library.sample_count, wrap_names)
     library.remove_samples()
     return BuildResult(len(library.prs.slides), warnings, dict(roles))
 

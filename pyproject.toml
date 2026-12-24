@@ -10,6 +10,7 @@ dependencies = [
     "google-genai",
     "tavily-python",
     "python-pptx",
+    "budoux",
     "python-dotenv",
     "requests",
     "pypdf",

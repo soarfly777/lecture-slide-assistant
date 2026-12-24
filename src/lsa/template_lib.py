@@ -116,4 +116,21 @@ def resize_table(frame, rows: int, cols: int) -> None:
     while len(tbl.xpath("./a:tr")) > rows:
         trs = tbl.xpath("./a:tr")
         tbl.remove(trs[-1])
-                    
+
+def set_shape_lines(shape, lines: list[str]) -> None:
+    set_shape_text(shape, lines[0])
+    paragraph = shape.text_frame.paragraphs[0]
+    first = paragraph.runs[0]
+    props = first._r.rPr
+    for line in lines[1:]:
+        paragraph.add_line_break()
+        run = paragraph.add_run()
+        run.text = line
+        if props is not None:
+            old = run._r.rPr
+            if old is not None:
+                run._r.remove(old)
+            run._r.insert(0, copy.deepcopy(props))
+            breaks = paragraph._p.xpath("./a:br")
+            last_break = breaks[-1]
+            last_break.insert(0, copy.deepcopy(props))
