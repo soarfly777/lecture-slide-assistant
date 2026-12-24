@@ -81,4 +81,39 @@ class TemplateLibrary:
     def remove_samples(self) -> None:
         for _ in range(self.sample_count):
             remove_slide(self.prs, 0)
-            
+
+
+
+def _strip_ext(element) -> None:
+    for ext in element.xpath("./a:extLst"):
+        element.remove(ext)
+
+
+def resize_table(frame, rows: int, cols: int) -> None:
+    tables = frame._element.xpath(".//a:tbl")
+    tbl = tables[0]
+    grids = tbl.xpath("./a:tblGrid")
+    grid = grids[0]
+    while len(grid.xpath("./a:gridCol")) < cols:
+        columns = grid.xpath("./a:gridCol")
+        extra = copy.deepcopy(columns[-1])
+        _strip_ext(extra)
+        columns[-1].addnext(extra)
+        for tr in tbl.xpath("./a:tr"):
+            cells = tr.xpath("./a:tc")
+            cells[-1].addnext(copy.deepcopy(cells[-1]))
+    while len(grid.xpath("./a:gridCol")) > cols:
+        columns = grid.xpath("./a:gridCol")
+        grid.remove(columns[-1])
+        for tr in tbl.xpath("./a:tr"):
+            cells = tr.xpath("./a:tc")
+            tr.remove(cells[-1])
+    while len(tbl.xpath("./a:tr")) < rows:
+        trs = tbl.xpath("./a:tr")
+        extra = copy.deepcopy(trs[-1])
+        _strip_ext(extra)
+        trs[-1].addnext(extra)
+    while len(tbl.xpath("./a:tr")) > rows:
+        trs = tbl.xpath("./a:tr")
+        tbl.remove(trs[-1])
+                    

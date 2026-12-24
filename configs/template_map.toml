@@ -46,3 +46,17 @@ text = "Google Shape;128;p4"
 slide = 4
 number = "Google Shape;129;p4"
 text = "Google Shape;130;p4"
+
+[flow]
+# 手順・格子の部品(サンプル2の角丸四角と三角)
+box = { slide = 2, shape = "Google Shape;71;p2" }
+last_box = { slide = 2, shape = "Google Shape;73;p2" }
+arrow = { slide = 2, shape = "Google Shape;72;p2" }
+gap_cm = 1.6
+grid_gap_cm = 0.8
+top_cm = 2.4
+
+[table]
+slide = 2
+shape = "Google Shape;75;p2"
+top_cm = 2.4

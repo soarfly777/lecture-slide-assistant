@@ -78,8 +78,8 @@ def test_generate_diagram_retries_with_problems_only(tmp_path):
     assert calls == 2
     assert "前回の問題点" not in backend.prompts[0]
     assert "前回の問題点" in backend.prompts[1]
-    assert "git push" not in backend.prompts[1].split("前回の問題点")[0]
-
+    head, _, _ = backend.prompts[1].partition("前回の問題点")
+    assert "git push" not in head
 
 def test_run_diagrams_selects_body_slides_and_kinds(tmp_path):
     spec = {

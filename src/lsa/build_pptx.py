@@ -13,13 +13,23 @@ from pptx.util import Cm, Emu
 
 from lsa.config import load_topic
 from lsa.outline import OUTPUT_DIR
-from lsa.template_lib import TemplateLibrary, clone_shape, remove_shape, set_shape_text
+from lsa.template_lib import (
+    TemplateLibrary,
+    clone_shape,
+    remove_shape,
+    resize_table,
+    set_shape_text,
+)
 from lsa.textfit import PT_CM, box_capacity, text_units, wrap_line_count
 
 MAP_PATH = Path("configs") / "template_map.toml"
 MAX_LINES = 2
 LINE_SPACING = 1.4
 INSET_Y_CM = 0.26
+LIST_BOTTOM_CM = 17.8
+DIAGRAM_GAP_CM = 0.8
+GRID_COLUMNS = 3
+GRID_ROWS = 2
 _PAGE = re.compile(r":p(\d+)$")
 
 
@@ -48,6 +58,10 @@ def check_map(library, cfg: dict) -> list[str]:
     for row in cfg["list"]["rows"]:
         refs.append({"slide": row["slide"], "shape": row["number"]})
         refs.append({"slide": row["slide"], "shape": row["text"]})
+    if "flow" in cfg:
+        refs += [cfg["flow"]["box"], cfg["flow"]["last_box"], cfg["flow"]["arrow"]]
+    if "table" in cfg:
+        refs.append(cfg["table"])
     for ref in refs:
         try:
             library.component(ref["slide"], ref["shape"])
@@ -85,6 +99,11 @@ def _layout_size_pt(slide, idx: int) -> float | None:
 def _one_line_fits(text: str, width_cm: float, font_pt: float) -> bool:
     units, _ = box_capacity(width_cm, 10.0, font_pt)
     return text_units(text) <= units
+
+
+def _fits(text: str, width_emu, height_emu, font_pt: float) -> bool:
+    units, lines = box_capacity(_cm(width_emu), _cm(height_emu), font_pt)
+    return units > 0 and wrap_line_count(text, units) <= lines
 
 
 def _content_bounds(slide) -> tuple[int, int]:
@@ -163,11 +182,12 @@ def _set_notes(slide, item: dict) -> None:
         slide.notes_slide.notes_text_frame.text = notes
 
 
-def _add_list(library, slide, blocks, cfg, bounds, no, warnings) -> None:
+def _add_list(library, slide, blocks, cfg, bounds, no, warnings, top=None) -> None:
     rows = cfg["list"]["rows"]
     left, right = bounds
     if len(blocks) > len(rows):
         warnings.append(f"スライド{no}: 項目が{len(rows)}個を超えるため、超えた分は省略しました")
+    pairs = []
     for index, block in enumerate(blocks[: len(rows)]):
         row = rows[index]
         number = clone_shape(slide, library.component(row["slide"], row["number"]))
@@ -179,6 +199,7 @@ def _add_list(library, slide, blocks, cfg, bounds, no, warnings) -> None:
         text.width = right - text.left
         set_shape_text(text, block)
         text.text_frame.paragraphs[0].alignment = PP_ALIGN.LEFT
+        pairs.append((number, text))
         size = _run_size_pt(text)
         if size is None:
             warnings.append(f"スライド{no}: 項目{index + 1}の文字サイズを読めません")
@@ -189,7 +210,89 @@ def _add_list(library, slide, blocks, cfg, bounds, no, warnings) -> None:
             warnings.append(f"スライド{no}: 項目{index + 1}が収まりません({lines}行)")
         elif lines > 1:
             text.height = Cm(lines * size * PT_CM * LINE_SPACING + INSET_Y_CM)
-            number.top = text.top + (text.height - number.height) // 2
+    if top is not None and pairs:
+        tops = [text.top for _, text in pairs]
+        pitch = (tops[-1] - tops[0]) // (len(pairs) - 1) if len(pairs) > 1 else 0
+        if len(pairs) > 1:
+            row_h = max(text.height for _, text in pairs)
+            pitch = min(pitch, (Cm(LIST_BOTTOM_CM) - top - row_h) // (len(pairs) - 1))
+            if pitch < row_h:
+                warnings.append(f"スライド{no}: 図の下に項目が収まりません")
+        for index, (_, text) in enumerate(pairs):
+            text.top = top + index * pitch
+    for number, text in pairs:
+        number.top = text.top + (text.height - number.height) // 2
+
+
+def _add_flow(library, slide, steps, cfg, bounds, no, warnings):
+    left, right = bounds
+    flow = cfg["flow"]
+    count = len(steps)
+    gap = Cm(flow["gap_cm"])
+    width = (right - left - gap * (count - 1)) // count
+    top = Cm(flow["top_cm"])
+    bottom = top
+    for index, step in enumerate(steps):
+        ref = flow["last_box"] if index == count - 1 and count > 1 else flow["box"]
+        box = clone_shape(slide, library.component(ref["slide"], ref["shape"]))
+        box.left = left + index * (width + gap)
+        box.top = top
+        box.width = width
+        set_shape_text(box, step)
+        size = _run_size_pt(box)
+        if size is not None and not _fits(step, box.width, box.height, size):
+            warnings.append(f"スライド{no}: 図の手順{index + 1}が収まりません")
+        bottom = max(bottom, box.top + box.height)
+        if index < count - 1:
+            arrow = clone_shape(slide, library.component(flow["arrow"]["slide"], flow["arrow"]["shape"]))
+            arrow.left = box.left + width + gap // 2 - arrow.width // 2
+            arrow.top = top + box.height // 2 - arrow.height // 2
+    return bottom
+
+
+def _add_table(library, slide, data, cfg, bounds, no, warnings):
+    left, right = bounds
+    ref = cfg["table"]
+    frame = clone_shape(slide, library.component(ref["slide"], ref["shape"]))
+    header, rows = data["header"], data["rows"]
+    resize_table(frame, len(rows) + 1, len(header))
+    table = frame.table
+    column_width = (right - left) // len(header)
+    for column in table.columns:
+        column.width = column_width
+    frame.left = left
+    frame.top = Cm(ref["top_cm"])
+    frame.width = column_width * len(header)
+    grid = [header, *rows]
+    for r, values in enumerate(grid):
+        for c, text in enumerate(values):
+            cell = table.cell(r, c)
+            set_shape_text(cell, text)
+            size = _run_size_pt(cell)
+            if size is not None and not _fits(text, column_width, table.rows[r].height, size):
+                warnings.append(f"スライド{no}: 表のセル({r + 1}行{c + 1}列)が収まりません")
+    frame.height = sum(row.height for row in table.rows)
+    return frame.top + frame.height
+
+
+def _add_grid(library, slide, blocks, cfg, bounds, no, warnings) -> None:
+    left, right = bounds
+    flow = cfg["flow"]
+    limit = GRID_COLUMNS * GRID_ROWS
+    if len(blocks) > limit:
+        warnings.append(f"スライド{no}: 項目が{limit}個を超えるため、超えた分は省略しました")
+    gap = Cm(flow["grid_gap_cm"])
+    width = (right - left - gap * (GRID_COLUMNS - 1)) // GRID_COLUMNS
+    for index, block in enumerate(blocks[:limit]):
+        row, column = divmod(index, GRID_COLUMNS)
+        box = clone_shape(slide, library.component(flow["box"]["slide"], flow["box"]["shape"]))
+        box.width = width
+        box.left = left + column * (width + gap)
+        box.top = Cm(flow["top_cm"]) + row * (box.height + gap)
+        set_shape_text(box, block)
+        size = _run_size_pt(box)
+        if size is not None and not _fits(block, box.width, box.height, size):
+            warnings.append(f"スライド{no}: 項目{index + 1}が収まりません")
 
 
 def _add_common(library, slide, cfg, item, warnings) -> None:
@@ -226,7 +329,31 @@ def _build_cover(library, cfg, item, subtitle, fallback_title, warnings) -> None
     _set_notes(slide, item)
 
 
-def build_presentation(spec: dict, library, cfg: dict, subtitle: str = "", fallback_title: str = "") -> BuildResult:
+def _build_body(library, slide, cfg, item, data, warnings) -> None:
+    no = item["no"]
+    bounds = _content_bounds(slide)
+    blocks = item.get("blocks") or []
+    top = None
+    kind = data.get("type") if data else None
+    if kind == "flow" and "flow" in cfg:
+        top = _add_flow(library, slide, data["steps"], cfg, bounds, no, warnings) + Cm(DIAGRAM_GAP_CM)
+    elif kind == "table" and "table" in cfg:
+        top = _add_table(library, slide, data, cfg, bounds, no, warnings) + Cm(DIAGRAM_GAP_CM)
+    if top is None and len(blocks) > len(cfg["list"]["rows"]) and "flow" in cfg:
+        _add_grid(library, slide, blocks, cfg, bounds, no, warnings)
+    else:
+        _add_list(library, slide, blocks, cfg, bounds, no, warnings, top=top)
+    _add_common(library, slide, cfg, item, warnings)
+
+
+def build_presentation(
+    spec: dict,
+    library,
+    cfg: dict,
+    subtitle: str = "",
+    fallback_title: str = "",
+    diagrams: dict | None = None,
+) -> BuildResult:
     warnings: list[str] = []
     roles: Counter = Counter()
     for item in sorted(spec["slides"], key=lambda value: value["no"]):
@@ -239,9 +366,8 @@ def build_presentation(spec: dict, library, cfg: dict, subtitle: str = "", fallb
         slide = library.prs.slides.add_slide(library.layout(cfg["layouts"][layout_key]))
         _set_title(slide, item["title"], item["no"], warnings)
         if role != "chapter":
-            bounds = _content_bounds(slide)
-            _add_list(library, slide, item.get("blocks") or [], cfg, bounds, item["no"], warnings)
-            _add_common(library, slide, cfg, item, warnings)
+            data = (diagrams or {}).get(str(item["no"])) if role == "body" else None
+            _build_body(library, slide, cfg, item, data, warnings)
         _set_notes(slide, item)
     library.prs.slides.add_slide(library.layout(cfg["layouts"]["closing"]))
     roles["closing"] += 1
@@ -254,6 +380,7 @@ def main(argv=None) -> int:
     parser.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     parser.add_argument("--template", required=True, help="配布テンプレートの pptx のパス")
     parser.add_argument("--map", default=str(MAP_PATH), help="部品の対応表")
+    parser.add_argument("--diagram", default=None, help="図のデータ(既定 output/diagram_<題材ID>.json)")
     parser.add_argument("--subtitle", default="", help="表紙のサブタイトル(約8字まで)")
     parser.add_argument("--out", default=None, help="出力先(既定 output/<題材ID>.pptx)")
     args = parser.parse_args(argv)
@@ -263,6 +390,10 @@ def main(argv=None) -> int:
         print(f"スライド仕様がありません。先に lsa write を実行してください: {spec_path}")
         return 1
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    diagram_path = Path(args.diagram) if args.diagram else OUTPUT_DIR / f"diagram_{topic.id}.json"
+    diagrams = None
+    if diagram_path.exists():
+        diagrams = json.loads(diagram_path.read_text(encoding="utf-8")).get("slides")
     cfg = load_map(args.map)
     library = TemplateLibrary(args.template)
     problems = check_map(library, cfg)
@@ -271,11 +402,12 @@ def main(argv=None) -> int:
         for problem in problems:
             print("  " + problem)
         return 1
-    result = build_presentation(spec, library, cfg, args.subtitle, topic.title)
+    result = build_presentation(spec, library, cfg, args.subtitle, topic.title, diagrams)
     out = Path(args.out) if args.out else OUTPUT_DIR / f"{topic.id}.pptx"
     out.parent.mkdir(parents=True, exist_ok=True)
     library.prs.save(str(out))
-    print(f"topic={topic.id} slides={result.slides} warnings={len(result.warnings)} roles={result.roles}")
+    count = len(diagrams or {})
+    print(f"topic={topic.id} slides={result.slides} diagrams={count} warnings={len(result.warnings)} roles={result.roles}")
     for warning in result.warnings:
         print("  " + warning)
     print(f"wrote {out} (コミットしない)")
