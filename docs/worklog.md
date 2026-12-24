@@ -1,5 +1,5 @@
 # PJT05 作業ログ(講義資料作成支援ツール)
-最終更新: 2026-12-24 21:25
+最終更新: 2026-12-24 21:40
 
 
 ## 1. 基本情報とルール
@@ -26,7 +26,7 @@
 - 重点: 正確さ > 調査負担 ≒ スライド作成。題材非依存の設計
 - 要件(12/19): 必須M-1〜M-11 / 推奨R-1,R-2 / 加点O-1〜O-4。O-5,O-6は対象外。設計は docs/design.md(v1.0.2)。削減順: O-1 → O-3 → R-1の画像入力LLM補正 → O-2を表と単純な図に限定 → 書き直しの繰り返し。O-3は通信を伴うサブコマンドを実行せず -h で確認のみ
 - LLM: 生成は gemini-3.1-flash-lite(Stable。入力 $0.25 / 出力 $1.50 per 1M tokens)。Bedrockは使用禁止。標準のGemini API(generate_content)のみ。差し替え可能な抽象層
-- 判定モデル(12/23 公式ページで確認): gemini-3.6-flash(Stable)。入力 $0.75 / 出力 $3.75 per 1M tokens(2026-12-31まで)、2027-01-01 から $1.50 / $7.50。生成と同じ提供元(Google)の別モデル。価格表(configs/pricing.json の models.<モデル名>.input_per_m / output_per_m)にエントリがなければ、コード側で 2027年の単価(1.5 / 7.5)を使う(台帳の判定の費用は12/31まで実請求の約2倍=安全側)。環境変数 LSA_JUDGE_MODEL または --model で変更可。gemini-3.5-flash-lite は別課題で使用中のため使わない。限界(同一提供元)は説明資料に記載。判定を多く使う評価は12/31までに行うと約半額
+- 判定モデル(12/23 公式ページで確認): gemini-3.6-flash(Stable)。入力 $0.75 / 出力 $3.75 per 1M tokens(2026-12-31まで)、2027-01-01 から $1.50 / $7.50。生成と同じ提供元(Google)の別モデル。価格表(configs/pricing.json の models.<モデル名>.input_per_m / output_per_m)にエントリがなければ、コード側で 2027年の単価(1.5 / 7.5)を使う(make_judge の Price(1.5, 7.5)。台帳の判定の費用は12/31まで実請求の約2倍=安全側)。環境変数 LSA_JUDGE_MODEL または --model で変更可。gemini-3.5-flash-lite は別課題で使用中のため使わない。限界(同一提供元)は説明資料に記載。判定を多く使う評価は12/31までに行うと約半額
 - 評価方法(人手のラベルなし。設計書 10章): ①誤り注入 ②題材1のコマンド・オプションの機械検証 ③2モデルのラベル一致率 ④LLM-as-a-JudgeはAB/BA・3回以上。人との一致(κ)は測れない。限界は説明資料に明記。小さな人手の抜き取りの件数は補足として使う
 - 目標水準(docs/evidence/targets.md、設計書 10.1): 誤り検出 再現率80%以上・誤検出率20%以下 / 出典付与率95%以上・支持80%以上・一次情報70%以上 / はみ出し・重なり0件・枚数30±3・1枚あたり文字数は参考資料のページ平均以下(Git 約221字、AIエージェント約455字) / PPTEval型 Content・Design 3.3以上、Coherence 4.0以上、勝率70%以上 / 3回再生成で検出率 ±10pt・枚数 ±3 / 1題材あたり30分以内、LLM 1.0 USD以下・150リクエスト以内、Tavily 100クレジット以内。追加予定: テンプレート準拠率(発注書4章「テンプレートのフォント・配色・レイアウトに沿っている割合」)=生成pptxの文字のフォント・サイズ・塗りの色のうち、テンプレートで使われている集合(Meiryo、サイズ、色)に含まれる割合(目標は95%以上を案とし、根拠を調べる。書式は図形の直接指定なので、継承ではなく集合で測る)
 - 費用: 累計 0.924508 USD(12/24 10:3x。図のデータ生成の実行まで。上限 3 USD の約31%。以降、LLM 未使用)。pjt05-lsa(専用プロジェクト)。予算の4層(コード予算ガード 3USD・80%停止 / AI Studio月次上限 4USD / Cloud Billing予算通知 3USD / プリペイド残高 5USD)。3回の再生成での評価は全工程の再実行(図のデータ生成を含む)で約1.2 USD の見込み → 予算の見直しを前倒し(第2〜3週)
@@ -43,15 +43,15 @@
 - 3-3 構成案(outline.py。確定): 章立て(LLM 1回)→ 決定的な配分・ページの割り当て → 章ごとにスライド → 検査(2題材とも30枚)
 - 3-4 スライド仕様(write.py。実行済): 章ごとに LLM を1回(失敗時もう1回)。検査: 番号・順序、根拠ID、主張の根拠、文字数、出典の文章の転載なし。JSON(output/spec_<題材ID>.json)は {topic, slides[]}。各スライド: no・role(cover/chapter/body/summary)・title・blocks(文字列2〜5個。章の扉はその章のスライド題名(最大5個)、MIN_BLOCKS=2・MAX_BLOCKS=5)・claims(text・kind(product/number/date/spec/command/other)・根拠ID)・diagram(none/table/flow/compare/chart)・notes・sources(id・kind(ref/web)・title・url)・evidence_ids・volatility。git_github: 30枚(本文24・章4・表紙1・まとめ1)、blocks 3個15枚・4個8枚・5個5枚・2個1枚・0個1枚、最長38字、diagram は none 25・flow 4・table 1、sources は0〜6件(0件が6枚)、主張35件、根拠IDあり94.3%、文字数 平均85.0/最大132(上限221)。ai_agent: 本文22・章6・まとめ1(blocks 6個)・diagram 5枚(flow 4・table 1)・主張33件・根拠IDあり100%・文字数 平均110.5/最大166(上限454)
 - 3-5 ファクトチェック(factcheck.py・guard.py。5864daf・51e91b2・456e37d)
-  - 方式: 主張ごとに、主張の根拠IDの本文+主張の文で検索した上位3件(CANDIDATES=3。根拠は800字まで表示、SHOWN_CHARS=800)を材料に、章ごとに判定モデルを1回(失敗時もう1回、MAX_ATTEMPTS=2)。VERDICTS = supported / unsupported / unverifiable。決定的な保護(CHECKED_KINDS=number・date・command・product の字句が根拠にない supported は unverifiable に下げる。根拠IDなしの supported も)。確認要箇所は unsupported・unverifiable と、鮮度が STALE_LABELS(stale・unknown・archived_version)の出典に頼る主張。主張の文が配布資料・Web出典と30字以上一致する場合は factcheck.md に載せない(guard.py。実行では0件)
-  - 主な関数(factcheck.py): collect_claims / gather_claim / build_judge_prompt / parse_verdicts / finalize_claim / run_factcheck / compute_fact_metrics / write_factcheck_json・report・metrics / make_judge(model) / main。クラス: ClaimVerdict・FactResult
+  - 方式: 主張ごとに、主張の根拠IDの本文+主張の文で検索した上位3件(CANDIDATES=3。根拠は800字まで表示、SHOWN_CHARS=800)を材料に、章ごとに判定モデルを1回(失敗時もう1回、MAX_ATTEMPTS=2。温度 0.0、2回目は 0.2)。VERDICTS = supported / unsupported / unverifiable。決定的な保護(CHECKED_KINDS=number・date・command・product の字句が根拠にない supported は unverifiable に下げる。根拠IDなしの supported も)。確認要箇所は unsupported・unverifiable と、鮮度が STALE_LABELS(stale・unknown・archived_version)の出典に頼る主張。主張の文が配布資料・Web出典と30字以上一致する場合は factcheck.md に載せない(guard.py。実行では0件)
+  - コードの形(12/24 確認): ClaimVerdict(frozen。cid・slide_no・claim_no・text・kind・verdict・evidence_ids・reason・downgraded・freshness・review_reasons。review プロパティ)、FactResult(verdicts・calls・failed_chapters・model)、run_factcheck(topic, spec_slides, pages, records, judge, *, web_texts=None, today=None, cache_tag="default") -> FactResult(章ごとに判定。判定が得られない章は unverifiable・「判定を得られなかった」)、make_judge(model=None)(LSA_JUDGE_MODEL または JUDGE_MODEL。価格表になければ Price(1.5, 7.5)。BudgetGuard.from_env、LSA_LLM_RPM 既定 12)。その他: collect_claims / gather_claim / build_judge_prompt / parse_verdicts / finalize_claim / compute_fact_metrics / write_factcheck_json・report・metrics / main
   - 結果: git_github 主張35件・支持35(100%)・確認要箇所4(すべて鮮度 unknown)・呼び出し4 / ai_agent 主張33件・支持31(93.9%)・不支持1・確認不能1・確認要箇所2(根拠IDあり97.0%)・呼び出し6。人手の確認(12/23): ai_agent の確認要箇所2件は判定が妥当、git_github の支持の抜き取り5件は5件とも合致、factcheck.md に長い転載文なし
   - 出力: output/factcheck_<題材ID>.json(コミットしない)。docs/results/<題材ID>/factcheck.md(スライド番号・短い主張の文・判定・出典のURL または「講義資料 pN」・確認が必要な理由)と factcheck_metrics.md をコミット。注意: python -m lsa.factcheck は同じファイルを上書きするため、別モデルでの実行には使わない
 - 3-7a 評価セット(誤り注入。evalset.py。b57a148・5063653。実行済)
   - 方式: 対照は支持された主張(字句チェックで下げられていないもの。最大30件/題材、等間隔)。誤りの入れ方: 数値・日付はルールで数字+1、コマンドはサブコマンドを次のものに(git push → git pull、cd → pwd)、それ以外は生成モデルが根拠と矛盾する形に1箇所だけ書き換え(BATCH=10、章あたり最大8=PER_CHAPTER)。誤りを入れた版と対照を、同じ根拠で別々に判定にかけ、再現率・誤検出率(「不支持+確認不能」と「不支持のみ」の2種)と種類別の再現率を集計(目標 TARGET_RECALL=0.8・TARGET_FPR=0.2)。主な関数: perturb_number / perturb_command / inject_by_rule / select_controls / build_inject_prompt / parse_injections / build_cases / pseudo_spec / run_evalset / compute_eval_metrics
   - 結果: git_github 30組 再現率 96.7%(不支持のみ 90.0%)・誤検出率 13.3%(不支持のみ 0.0%)、command 18/18・number 1/1・other 10/11 / ai_agent 17組(書き換えを得られず13件除外) 再現率 100%(不支持のみ 94.1%)・誤検出率 0.0%。目標達成。概算の95%信頼区間: 再現率 git 約83〜99%・ai 約82〜100%、誤検出率 git 約5〜30%(標本が小さく、上限が目標を超える)
   - 限界(説明資料に記載): 対照のラベルは判定による推定。LLMの書き換えが誤りになっている保証はない(ルールを除く)。コマンドの再現率の一部は字句チェックによる機械的な下げ。同一提供元の判定モデル。標本が小さい。誤検出の4件(git)は、通常の判定では支持だった主張が再判定で確認不能になったもので、判定の揺れを示す
-  - 次(3-7b。12/25〜12/30): ①2モデルの判定の一致率: 既存の判定(gemini-3.6-flash。output/factcheck_<題材ID>.json)は再実行せず、同じ主張・同じ根拠を生成モデル(gemini-3.1-flash-lite)にも判定させ(新モジュール agreement.py が run_factcheck を呼び、結果は上書きしない)、一致率(3段階・支持かそれ以外か)・不一致の内訳・コーエンのカッパを、件数だけの docs/results/<題材ID>/agreement_metrics.md に出す。費用は約0.05 USD の見込み ②除外(13件)の原因の記録と書き換えの再試行 ③LLMが検出した割合と字句チェックで下げた割合の分離 ④判定の安定性(同じ入力の再判定。判定モデルで行うため、半額の12/31までに。約0.3〜0.6 USD) ⑤標本の追加。LLM-as-a-Judge(AB/BA)は pptx の評価(第8週)と合わせる
+  - 次(3-7b。12/25〜12/30): ①2モデルの判定の一致率(設計確定): 既存の判定(gemini-3.6-flash。output/factcheck_<題材ID>.json)は再実行せず読み込み、同じ主張・同じ根拠を生成モデル(make_judge("gemini-3.1-flash-lite"))にも判定させる(新モジュール agreement.py が run_factcheck を呼ぶ。既存の出力は上書きしない)。比べるのは、字句チェックで下げる前のモデル自身の判定(downgraded=True なら supported、それ以外は verdict)。指標: 3段階の一致率、支持かそれ以外かの一致率、不一致の内訳(判定のペアごとの件数)、コーエンのカッパ(題材ごと・全体)。出力は件数だけの docs/results/<題材ID>/agreement_metrics.md。費用は約0.05 USD の見込み。実装には factcheck.main(pages・records・spec_slides の読み込み)と write_factcheck_json の形が必要(貼ってもらう) ②除外(13件)の原因の記録と書き換えの再試行 ③LLMが検出した割合と字句チェックで下げた割合の分離 ④判定の安定性(同じ入力の再判定。判定モデルで行うため、半額の12/31までに。約0.3〜0.6 USD) ⑤標本の追加。LLM-as-a-Judge(AB/BA)は pptx の評価(第8週)と合わせる
 - テンプレートの構造と書式(12/23 inspect_template で確認。構造・書式のみで本文は含まない。1枚目のノート欄の142文字はテンプレートの内容で、気にしない)
   - 大きさ 33.9×19.1cm、サンプル9枚、レイアウト6つ(マスター1つ)。テーマのフォントは Arial(ea 空)・配色は Office 標準だが、実際の書式は各図形の直接指定(Google スライドの書き出し)。本文の図形は Meiryo。マスターに think-cell のデータ(大きさ0の埋め込みオブジェクト。触らない)、右上にロゴ画像、下部中央にフッターの権利表記(45文字・8pt・Meiryo、x 12.1〜21.8cm・y 18.8cm)
   - レイアウト: 0-0 Title Slide(題名 idx0 36pt(1.7, 8.6。30.3×1.4cm)、サブタイトル idx1 18pt・幅5cm・右寄せ、小さな本文枠 idx2・3・4(18pt)・5(28pt)、ロゴ画像、線) / 0-1 1_Title and Content(題名 26pt(1.7, 0.4。30.3×1.3cm)と線のみ。本文枠なし) / 0-2 Custom Layout(題名 28pt のみ。章の扉) / 0-3 Title and Content(題名+要約の本文枠 idx1。24pt。サンプルは高さ3.3cm) / 0-4 2_Custom Layout(番号のみ) / 0-5 1_Custom Layout(ロゴ画像のみ。終了)。題名は自動縮小(TEXT_TO_FIT_SHAPE)。番号の文字枠(32.3, 18.5。1.6×0.6cm)はレイアウトにある
@@ -110,7 +110,7 @@
 次の作業(12/24〜12/30)
 | 順 | 作業 | 目安 | 状態 |
 |---|---|---|---|
-| 1 | 作業ログの保存・コミット。factcheck.py の ClaimVerdict・FactResult(56〜83行)、run_factcheck(272〜333行)、make_judge(457〜474行)の本文を貼る(3-7b-① の準備) | 0.1h | 手順を提示済み(報告待ち) |
+| 1 | factcheck.main(474行目から約60行)と write_factcheck_json(370行目から9行)の本文を貼る(agreement.py の準備) | 0.1h | 手順を提示済み(報告待ち) |
 | 2 | 3-7b-①: agreement.py(2モデルの判定の一致率。新モジュール+tests)の実装・実行(約0.05 USD)、agreement_metrics.md のコミット | 1h | 12/25 |
 | 3 | 3-7b-②〜⑤: 除外の原因の記録と書き換えの再試行、LLM検出と字句チェックの分離、判定の安定性(判定モデルで。12/31まで)、標本の追加 | 2h | 12/26〜12/30 |
 | 4 | 準拠率の測定(4-5)、pptx の指標(docs/results/<題材ID>/pptx_metrics.md。件数・割合のみ) | 1h | 第2週 |
@@ -131,10 +131,10 @@
 - P0〜P1: 2706341 Initial / 96f4290 CI / d6f60b5 予算ガード / 7ffd3fa llm.py / 68e919f 設計書v1.0 / 6407e32 方針文書
 - P2: f37e01a 調査パイプライン / 76ca891 取得ログ / abce643 方針文書・整合性テスト。P2b・P2c: 3bd8091 方針(取得しない) / 359e4ab・f9e0277 設定 / 16fb4b1 記録 / 5973aed arxiv.org の間隔 / 4be80ae 方針文書 / 252903b 設計書 v1.0.2
 - P3: 1326ddd 参考資料の読み込み / 0e16877・9f13cb1 根拠ID・索引 / 5927467 構成案の2段階方式 / 84077b2 診断 / f0d5cad ページ割り当て / a3e6054 スライド仕様(write.py) / d095c29 スライド仕様の指標 / 5864daf ファクトチェック / 456e37d 結果 / 51e91b2 転載防止(guard.py) / b57a148 評価セット(evalset.py) / 5063653 評価結果
-- P4: 396b1ff テンプレート構造の確認(inspect_template.py) / 17ff5f5 文字量の計算(textfit.py) / a62f1a0 部品の複製の基盤(template_lib.py) / c1ad62b pptx生成 v1 / 782ddab ページ番号の二重表示の修正 / 0fe18a7 図のデータ生成(diagram.py) / 8a53d9d 図のデータ生成の指標 / 32599c9 図の部品(フロー・表・格子) / a294ce3 文節での折り返し(linebreak.py。origin/main、12/24 21:0x)
-- worklog: ec94773 3-5の反映 / 8cff14b 評価セットの反映 / 27dd85a pptx生成の設計メモ / db1ce3b テンプレート書式の反映 / e1670db スペックの形の反映 / a71441c pptx v1 の反映 / d52e0b0 表の書式・図のデータ生成の設計の反映 / fe74ef3 図の部品の目視確認・改行位置の方針の反映
+- P4: 396b1ff テンプレート構造の確認(inspect_template.py) / 17ff5f5 文字量の計算(textfit.py) / a62f1a0 部品の複製の基盤(template_lib.py) / c1ad62b pptx生成 v1 / 782ddab ページ番号の二重表示の修正 / 0fe18a7 図のデータ生成(diagram.py) / 8a53d9d 図のデータ生成の指標 / 32599c9 図の部品(フロー・表・格子) / a294ce3 文節での折り返し(linebreak.py)
+- worklog: ec94773 3-5の反映 / 8cff14b 評価セットの反映 / 27dd85a pptx生成の設計メモ / db1ce3b テンプレート書式の反映 / e1670db スペックの形の反映 / a71441c pptx v1 の反映 / d52e0b0 表の書式・図のデータ生成の設計の反映 / fe74ef3 図の部品の目視確認・改行位置の方針の反映 / 57f5fac 改行位置の実装・目視確認の反映 / 0d0ce0e 3-7bの進め方の反映(origin/main、12/24 21:3x)
 テスト: pytest 232件成功(12/24 21:0x)。Actions: 緑(12/23 前回確認。最新 push 後は未確認)
-未コミット: docs/worklog.md(21:15 版・本更新。保存・コミットの記録が未確認)
+未コミット: docs/worklog.md(本更新)
 
 
 ## 6. 未解決・確認事項
@@ -162,7 +162,7 @@
 - 12/19 再計画(約87h)、参考資料の読み込み、Gemini学習利用の確認 / 12/20 設計書v1.0。openai.com 系・anthropic.com・書籍を取得しない方針へ変更(P2b完了)
 - 12/22 判断基準の明文化、arxiv.org を15秒に
 - 12/23 P2c完了、3-2 根拠ID・索引、3-3 構成案、3-4 スライド仕様、判定モデルの確認、3-5 ファクトチェック(実行・人手の確認)、転載防止、3-7a 誤り注入の評価、テンプレートの構造・書式の確認、textfit、template_lib、pptx生成 v1(実行・目視確認)
-- 12/24 ページ番号の二重表示の修正、作業ログの省略しすぎを是正、O-2 の前倒し、図のデータ生成(diagram.py。2題材で5枚ずつ)、図の部品(フロー・表・格子)、文節での改行(linebreak.py。BudouX)。いずれも目視確認済み。第1週の計画を完了。3-7b-① の設計(21:25)
+- 12/24 ページ番号の二重表示の修正、作業ログの省略しすぎを是正、O-2 の前倒し、図のデータ生成(diagram.py。2題材で5枚ずつ)、図の部品(フロー・表・格子)、文節での改行(linebreak.py。BudouX)。いずれも目視確認済み。第1週の計画を完了。3-7b-① の設計を確定(21:40。factcheck のコードの形を確認)
 
 
 ## 8. AIへの依頼ルール(新しいチャットへの引き継ぎ用)
