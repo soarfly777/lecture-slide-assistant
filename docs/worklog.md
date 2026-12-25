@@ -1,5 +1,5 @@
 # PJT05 作業ログ(講義資料作成支援ツール)
-最終更新: 2026-12-25 17:40
+最終更新: 2026-12-25 17:50
 
 
 ## 1. 基本情報とルール
@@ -15,7 +15,7 @@
 - PowerShell のパイプで Python のスクリプトを渡す場合、スクリプトの中に日本語のパスを書かない(文字化けでファイルが見つからなくなる。12/24 に発生)。パスは引数(sys.argv)で渡す
 - コミット運用: 意味のある変更1つごと、作業した日は必ず push。ファイルは保存してから git add。実行して指標を作ってからコミットする。メッセージは変更の内容に合わせる(feat: / fix: / docs:。前のメッセージを使い回さない)。git status の `??` が残っていないか毎回確認
 - 題材設定を変えたら、記録・取得ログ・出典一覧・根拠の索引を再生成してから pytest・コミット(手順: 記録を削除 → lsa research → lsa sources → lsa evidence → pytest)。新しい情報源は、判断基準(docs/source_policy.md)を確認して表に記録してから allowlist に入れる
-- 生成物の本体(構成案・スライド仕様・図のデータ・ファクトチェックと評価のJSON・pptx・テンプレートの構造ダンプ)は output/ に置いてコミットせず、チャットにも貼らない(指標・件数・ページ番号・主張の番号(cid)のみ共有。テンプレートの構造は、本文を含まないことを確認してから貼る)。コミットするのは指標、ファクトチェックの結果(主張の短い文・判定・出典のみ。配布資料・出典と30字以上一致する主張は非掲載)、部品の対応表(図形名・スライド番号のみ)
+- 生成物の本体(構成案・スライド仕様・図のデータ・ファクトチェックと評価のJSON・pptx・テンプレートの構造ダンプ)は output/ に置いてコミットせず、チャットにも貼らない(指標・件数・ページ番号・主張の番号(cid)のみ共有。テンプレートの構造は、本文を含まないことを確認してから貼る)。コミットするのは指標、ファクトチェックの結果と講師向け確認レポート(主張の短い文・判定・出典のみ。配布資料・出典と30字以上一致する主張は非掲載)、部品の対応表(図形名・スライド番号のみ)
 - 既存ツール analyze_template_detail.py は図形の文字を出力する可能性があるため、その出力は貼らない。構造確認には inspect_template.py(文字数のみ)を使う
 - PowerShellで日本語を表示するときは Get-Content -Encoding UTF8。取得ログ・記録の時刻はUTC、作業ログはJST
 - 作業ログは毎回全文を渡して docs/worklog.md を丸ごと置き換える。決定事項・細部を省略しすぎない(12/24 に指摘あり)。長いと返答が途中で切れる(12/23〜12/24 に6度。12/24 21:00 に section 2 の冒頭で切れ、保存されなかった)ため、作業ログを返す回は、コードの量を抑える(目安: コードとテスト合わせて約4,000トークンまで。それ以上は次の回に回す)。保存後は見出し(## 1〜8)と末尾を確認する
@@ -36,15 +36,16 @@
 - 情報源の判断基準(12/22、docs/source_policy.md): ①利用条件 ②取得方法(利用規約と robots.txt が自動取得を認める) ③出典と帰属の記録 を自分で確認し、説明できる場合だけ取得。取得しない: openai.com 系、anthropic.com、git-scm.com の書籍(/book)(その内容はスライドの根拠にしない。取れない主張は「確認できない」として講師確認)。再点検(12/22・12/23): arxiv.org は Crawl-delay 15 → 取得間隔15秒。docs.github.com は利用者の判断で継続(規約の解釈が制限的だと明確になれば github/docs リポジトリ(CC BY)に切り替え)。git-scm.com /docs は GPL で確認済み
 - 題材設定・出典(359e4ab・f9e0277・16fb4b1・b2008ac): ai_agent 12件(arXiv 9、Gemini 2、MCP 1)、git_github 14件(GitHub Docs 5、git-scm /docs 9)。一次情報 100%。git-scm /docs はすべて関連度3(Phase 3で関連度4以上に絞る検討)
 - 調査パイプライン(research.py・fetch.py): 正規化 → 除外 → 取得 → 重複除去 → 旧版除外 → LLMで要約・関連度・旧版判定 → 関連度3未満は除外 → 保存。出典ID は "S" + URL の SHA-1 先頭8桁。要点は日本語に言い換え(原文30字以上の一致は破棄)。鮮度: archived_version / stale(1年超) / ok / unknown(日付不明は講師が確認)。取得は HTTPSのみ、許可ドメインのみ、プライベートIP拒否、robots.txt確認、2MBまで。外部Webの文章は「データ」として扱う(safety.py: wrap_untrusted、UNTRUSTED_SYSTEM_NOTICE)。キャッシュ data/cache/ はコミットしない
+- 出典の記録(sources.py の SourceRecord。12/25 確認): id・url・title・publisher・source_type・published_at・modified_at・modified_source・retrieved_at・version_hint・is_archived_version・key_points・injection_flags・content_sha256・content_date・relevance
 - LLMクライアント(llm.py): LLMClient(backend, model, price, guard, ...)、from_env(model=None)(GEMINI_MODEL、load_price(PRICING_PATH=configs/pricing.json, model))、generate(prompt, *, system, json_mode, temperature, cache_tag) -> LLMResult。予算ガード(BudgetGuard.from_env: LSA_BUDGET_USD 必須、LSA_BUDGET_STOP_RATIO、LSA_LEDGER_PATH。guard.spent())、12 RPM(LSA_LLM_RPM)、リトライ、応答キャッシュ。テストのフェイク: FakeBackend と make_client(テストごとに定義)
 - 参考資料(refdoc.py): Git 55ページ・約221字/ページ、AIエージェント 71ページ・約455字/ページ(文字が少ないページは図が中心。3-1b の候補)
 - 根拠(evidence.py): EvidenceItem(id, kind, source, locator, chars, sha256, text)、ref_items / section_items / point_items / build_topic_evidence / EvidenceIndex.search / load_web_texts。根拠ID: ref:<題材ID>:p<ページ> / <出典ID>#s<番号> / <出典ID>#k<番号>。索引 data/evidence/<題材ID>/index.jsonl(本文なし)
-- コマンド(実装済): lsa research / sources / refdoc / evidence / outline / write。python -m lsa.outline_diag / lsa.factcheck / lsa.evalset / lsa.diagram --topic <toml>、python -m lsa.agreement --topic <toml> [--model] [--label] [--cache-tag](再判定)、python -m lsa.evalcompare --topic <toml> [--model](誤り注入の事例を別モデルで判定)、python -m lsa.evalextend --topic <toml>(書き換えを得られなかった主張の再試行と評価の拡張)、python -m lsa.build_pptx --topic <toml> --template <pptx> [--subtitle] [--out] [--map] [--diagram]、python -m lsa.compliance --topic <toml> --template <pptx> [--pptx]、python -m lsa.inspect_template --template <pptx> [--detail] [--slides 1,2] [--out](lsa への統合は lsa run で)。モジュール(src/lsa/): agreement / analyze_template / analyze_template_detail / budget / build_pptx / cli / compliance / config / diagram / evalcompare / evalextend / evalset / evidence / factcheck / fetch / guard / inspect_template / linebreak / llm / outline / outline_diag / refdoc / report / research / safety / search / sources / template_lib / textfit / write(+ *_smoke / ping)。予定: review_report(R-2) / render / visual_check / sandbox / update。設定: configs/topics/<題材>.toml、configs/pricing.json、configs/template_map.toml
+- コマンド(実装済): lsa research / sources / refdoc / evidence / outline / write。python -m lsa.outline_diag / lsa.factcheck / lsa.evalset / lsa.diagram --topic <toml>、python -m lsa.agreement --topic <toml> [--model] [--label] [--cache-tag](再判定)、python -m lsa.evalcompare --topic <toml> [--model](誤り注入の事例を別モデルで判定)、python -m lsa.evalextend --topic <toml>(書き換えを得られなかった主張の再試行と評価の拡張)、python -m lsa.review_report --topic <toml>(講師向け確認レポート。実装済・実行待ち)、python -m lsa.build_pptx --topic <toml> --template <pptx> [--subtitle] [--out] [--map] [--diagram]、python -m lsa.compliance --topic <toml> --template <pptx> [--pptx]、python -m lsa.inspect_template --template <pptx> [--detail] [--slides 1,2] [--out](lsa への統合は lsa run で)。モジュール(src/lsa/): agreement / analyze_template / analyze_template_detail / budget / build_pptx / cli / compliance / config / diagram / evalcompare / evalextend / evalset / evidence / factcheck / fetch / guard / inspect_template / linebreak / llm / outline / outline_diag / refdoc / report / research / review_report(コミット待ち) / safety / search / sources / template_lib / textfit / write(+ *_smoke / ping)。予定: render / visual_check / sandbox / update。設定: configs/topics/<題材>.toml、configs/pricing.json、configs/template_map.toml
 - 3-3 構成案(outline.py。確定): 章立て(LLM 1回)→ 決定的な配分・ページの割り当て → 章ごとにスライド → 検査(2題材とも30枚)
 - 3-4 スライド仕様(write.py。実行済): 章ごとに LLM を1回(失敗時もう1回)。検査: 番号・順序、根拠ID、主張の根拠、文字数、出典の文章の転載なし。JSON(output/spec_<題材ID>.json)は {topic, slides[]}。各スライド: no・role(cover/chapter/body/summary)・title・blocks(文字列2〜5個。章の扉はその章のスライド題名(最大5個)、MIN_BLOCKS=2・MAX_BLOCKS=5)・claims(text・kind(product/number/date/spec/command/other)・根拠ID)・diagram(none/table/flow/compare/chart)・notes・sources(id・kind(ref/web)・title・url)・evidence_ids・volatility。git_github: 30枚(本文24・章4・表紙1・まとめ1)、blocks 3個15枚・4個8枚・5個5枚・2個1枚・0個1枚、最長38字、diagram は none 25・flow 4・table 1、sources は0〜6件(0件が6枚)、主張35件、根拠IDあり94.3%、文字数 平均85.0/最大132(上限221)。ai_agent: 本文22・章6・まとめ1(blocks 6個)・diagram 5枚(flow 4・table 1)・主張33件・根拠IDあり100%・文字数 平均110.5/最大166(上限454)
 - 3-5 ファクトチェック(factcheck.py・guard.py。5864daf・51e91b2・456e37d)
-  - 方式: 主張ごとに、主張の根拠IDの本文+主張の文で検索した上位3件(CANDIDATES=3。根拠は800字まで表示、SHOWN_CHARS=800)を材料に、章ごとに判定モデルを1回(失敗時もう1回、MAX_ATTEMPTS=2。温度 0.0、2回目は 0.2)。VERDICTS = supported / unsupported / unverifiable。決定的な保護(CHECKED_KINDS=number・date・command・product の字句が根拠にない supported は unverifiable に下げる。根拠IDなしの supported も)。確認要箇所は unsupported・unverifiable と、鮮度が STALE_LABELS(stale・unknown・archived_version)の出典に頼る主張。主張の文が配布資料・Web出典と30字以上一致する場合は factcheck.md に載せない(guard.py の mask_copied_claims。実行では0件)
-  - コードの形(12/24 確認): ClaimVerdict(frozen。cid・slide_no・claim_no・text・kind・verdict・evidence_ids・reason・downgraded・freshness・review_reasons。review プロパティ)、FactResult(verdicts・calls・failed_chapters・model)、run_factcheck(topic, spec_slides, pages, records, judge, *, web_texts=None, today=None, cache_tag="default") -> FactResult(章ごとに判定。判定が得られない章は unverifiable・「判定を得られなかった」)、make_judge(model=None)(LSA_JUDGE_MODEL または JUDGE_MODEL。価格表になければ Price(1.5, 7.5)。BudgetGuard.from_env、LSA_LLM_RPM 既定 12)。main の流れ: スライド仕様(spec_json_path)・記録(SourceStore(records_path(topic.id)).load())・参考資料(load_reference_pages(topic.reference_files))を読み込み → make_judge(--model) → run_factcheck → compute_fact_metrics → 出力(write_factcheck_json・report(source_label・_cell・_sources_cell)・metrics)。JSON の形: {"topic", "model", "claims": [ClaimVerdict の全項目+review]}
+  - 方式: 主張ごとに、主張の根拠IDの本文+主張の文で検索した上位3件(CANDIDATES=3。根拠は800字まで表示、SHOWN_CHARS=800)を材料に、章ごとに判定モデルを1回(失敗時もう1回、MAX_ATTEMPTS=2。温度 0.0、2回目は 0.2)。VERDICTS = supported / unsupported / unverifiable。決定的な保護(CHECKED_KINDS=number・date・command・product の字句が根拠にない supported は unverifiable に下げる。根拠IDなしの supported も)。確認要箇所は unsupported・unverifiable と、鮮度が STALE_LABELS(stale・unknown・archived_version)の出典に頼る主張。主張の文が配布資料・Web出典と30字以上一致する場合は factcheck.md に載せない(guard.py の mask_copied_claims(verdicts, source_texts) -> (masked, hidden)。実行では0件)
+  - コードの形(12/24〜12/25 確認): ClaimVerdict(frozen。cid・slide_no・claim_no・text・kind・verdict・evidence_ids・reason・downgraded・freshness・review_reasons。review プロパティ)、FactResult(verdicts・calls・failed_chapters・model)、run_factcheck(topic, spec_slides, pages, records, judge, *, web_texts=None, today=None, cache_tag="default") -> FactResult(章ごとに判定。判定が得られない章は unverifiable・「判定を得られなかった」)、make_judge(model=None)(LSA_JUDGE_MODEL または JUDGE_MODEL。価格表になければ Price(1.5, 7.5)。BudgetGuard.from_env、LSA_LLM_RPM 既定 12)、source_label(evidence_id, records_by_id)(ref は「講義資料 pN」、Web は URL)、_cell・_sources_cell(item, records_by_id)、write_factcheck_report(表: 確認が必要な箇所=スライド・主張・判定・理由・出典 / すべての主張の判定)。main の流れ: スライド仕様(spec_json_path)・記録(SourceStore(records_path(topic.id)).load())・参考資料(load_reference_pages(topic.reference_files))を読み込み → make_judge(--model) → run_factcheck → compute_fact_metrics → mask_copied_claims → 出力(write_factcheck_json・report・metrics)。JSON の形: {"topic", "model", "claims": [ClaimVerdict の全項目+review]}
   - 結果: git_github 主張35件・支持35(100%)・確認要箇所4(すべて鮮度 unknown)・呼び出し4 / ai_agent 主張33件・支持31(93.9%)・不支持1・確認不能1・確認要箇所2(根拠IDあり97.0%)・呼び出し6。人手の確認(12/23): ai_agent の確認要箇所2件は判定が妥当、git_github の支持の抜き取り5件は5件とも合致、factcheck.md に長い転載文なし
   - 出力: output/factcheck_<題材ID>.json(コミットしない)。docs/results/<題材ID>/factcheck.md と factcheck_metrics.md をコミット。注意: python -m lsa.factcheck は同じファイルを上書きするため、別モデル・再判定には使わない(agreement.py を使う)
 - 3-7a 評価セット(誤り注入。evalset.py。b57a148・5063653。実行済)
@@ -69,7 +70,7 @@
   - 結果: git_github 31枚・文字数 平均88.3/最大231・レイアウト 31/31・フォント 232/232・サイズ 232/232・文字色 220/220・塗り 112/112(すべて100%) / ai_agent 31枚・平均103.6/最大225・レイアウト 31/31・フォント 221/221・サイズ 221/221・文字色 209/209・塗り 108/108(すべて100%)。枚数(30±3)・文字数(参考資料の平均 221/455 以下)・準拠率(95%以上)とも目標達成
   - 限界(説明資料に記載): 部品を複製して文字だけを差し替える方式のため、準拠率は構造上100%になりやすい(弱い証拠)。継承された値(題名など)は数えない。色の明るさの調整(lumMod 等)は見ない。はみ出し・重なり・見た目は R-1(画像化)の検査と目視で補う
 - 3-6 書き直しの縮小案(12/25): 確認要箇所の主張を自動で書き直さず、R-2 の確認レポートで講師に回す(発注書の「確認と修正」の趣旨に合う。説明資料の項目⑤で説明する)。不支持・確認不能が少ない(ai 2件、git 0件+鮮度 unknown 4件)ため
-- R-2 講師向け確認レポート(設計案。12/25。実装は review_report.py): スライドごとに、題名・出典(発行元・タイトル・URL・取得日時・鮮度)・ファクトチェックの結果(主張の短い文・判定・根拠の出典)・確認が必要な箇所とその理由を、1つの Markdown にまとめる。主張の文は factcheck.md と同じ転載防止(guard.py)を通す。出力: docs/results/<題材ID>/review_report.md(コミット可。主張の短い文・URL・判定のみ)。実装には、source_label・_sources_cell・write_factcheck_report の本文と、出典の記録(SourceRecord)の項目が必要(貼ってもらう)
+- R-2 講師向け確認レポート(review_report.py。実装済・実行待ち。12/25): factcheck の結果(output/factcheck_<題材ID>.json)・スライド仕様・出典の記録を読み、スライドごとに1つの Markdown にまとめる。冒頭: 出力日・判定モデル・主張数と判定の件数・非掲載にした主張の件数、確認が必要なスライドの一覧(スライド・題名・確認要の件数)。続いて、確認が必要な箇所(スライド・主張・判定・理由・出典)の表。続いて、スライドごとの節(題名・主張数・出典(発行元「タイトル」URL(公開日・更新日・取得日・旧版の印))・主張の表(判定・要確認・理由))。章の扉など、主張も出典もないスライドは省略。主張の文は mask_copied_claims(30字以上の転載は非掲載)を通す。出力: docs/results/<題材ID>/review_report.md(コミット可。主張の短い文・URL・判定のみ。LLM は使わない)
 - テンプレートの構造と書式(12/23 inspect_template で確認。構造・書式のみで本文は含まない。1枚目のノート欄の142文字はテンプレートの内容で、気にしない)
   - 大きさ 33.9×19.1cm、サンプル9枚、レイアウト6つ(マスター1つ)。テーマのフォントは Arial(ea 空)・配色は Office 標準だが、実際の書式は各図形の直接指定(Google スライドの書き出し)。本文の図形は Meiryo。マスターに think-cell のデータ(大きさ0の埋め込みオブジェクト。触らない)、右上にロゴ画像、下部中央にフッターの権利表記(45文字・8pt・Meiryo、x 12.1〜21.8cm・y 18.8cm)
   - レイアウト: 0-0 Title Slide(題名 idx0 36pt(1.7, 8.6。30.3×1.4cm)、サブタイトル idx1 18pt・幅5cm・右寄せ、小さな本文枠 idx2・3・4(18pt)・5(28pt)、ロゴ画像、線) / 0-1 1_Title and Content(題名 26pt(1.7, 0.4。30.3×1.3cm)と線のみ。本文枠なし) / 0-2 Custom Layout(題名 28pt のみ。章の扉) / 0-3 Title and Content(題名+要約の本文枠 idx1。24pt。サンプルは高さ3.3cm) / 0-4 2_Custom Layout(番号のみ) / 0-5 1_Custom Layout(ロゴ画像のみ。終了)。題名は自動縮小(TEXT_TO_FIT_SHAPE)。番号の文字枠(32.3, 18.5。1.6×0.6cm)はレイアウトにある
@@ -102,7 +103,7 @@
 | M-9 効果の確認 | 目標水準・評価方法は確定。誤り注入(3-7a・拡張)・2モデルの一致率・判定の安定性・軽量モデルとの比較・準拠率は実施済み。自分で正誤を付けた評価セット・再現性(3回の再生成)・実行IDの集計(2-14)・はみ出しが残り |
 | M-10 機密情報をコミットしない | 対策済 |
 | M-11 README「最終課題での取り組み」節 | 未(毎週少しずつ)。④の事実は確定。依存ライブラリ BudouX(Apache-2.0)も記載する。③に所要時間と費用の目安(1題材あたり)を書く |
-| R-1 / R-2 | R-2: 設計案を確定(第2週に前倒し。実装には factcheck.py の出力関数と出典の記録の項目が必要)。R-1: 未(設計済。第4〜7週) |
+| R-1 / R-2 | R-2: review_report.py を実装済・実行待ち(第2週に前倒し)。R-1: 未(設計済。第4〜7週) |
 | O-1 / O-2 / O-3 / O-4 | O-4 は pptx のノート欄に出力済み。O-2 は図のデータ生成・部品(フロー・表・格子)・文節での改行を実装・目視確認済み(chart と比較の専用部品は未)。O-3 は command 主張(git_github で21件)を対象に第5〜9週。O-1 は第9〜10週 |
 | 提出(説明資料①〜⑥・出典一覧・ファクトチェック結果) | 毎週少しずつ(取得しなかった情報源と理由は②・⑤) |
 
@@ -110,8 +111,8 @@
 ## 4. フェーズ計画と進捗(計画約87h、内部完了 2/15、コード凍結 2/22)
 | 週 | 期間 | 時間 | 内容 |
 |---|---|---|---|
-| 1 | 12/19〜12/25 | 6h | P1・P2・P2b・P2c・3-2〜3-7(一区切り)・pptx v1・v2(図の部品・文節での改行)・4-5 準拠率 完了(前倒し。12/25 に完了) |
-| 2 | 12/26〜1/1 | 6h | R-2 確認レポート(前倒し)、自分で正誤を付けた評価セット(約30〜40件)の準備、予算の見直し |
+| 1 | 12/19〜12/25 | 6h | P1・P2・P2b・P2c・3-2〜3-7(一区切り)・pptx v1・v2(図の部品・文節での改行)・4-5 準拠率 完了(前倒し。12/25 に完了)。R-2 の実装 |
+| 2 | 12/26〜1/1 | 6h | R-2 の確認(講師の視点)、自分で正誤を付けた評価セット(約30〜40件)の準備、予算の見直し |
 | 3 | 1/2〜1/8 | 8h | 部品の改善(比較・グラフ)、lsa run、設計書 v1.0.3、README の下書き(③所要時間・費用の目安を含む) |
 | 4 | 1/9〜1/15 | 8h | R-1(LibreOffice での画像化・はみ出し・重なりの検査と修正)の準備 |
 | 5 | 1/16〜1/22 | 8h | 正式テンプレートの再解析と対応表の更新、R-1 |
@@ -128,11 +129,11 @@
 次の作業(12/25〜1/1)
 | 順 | 作業 | 目安 | 状態 |
 |---|---|---|---|
-| 1 | 作業ログの保存・コミット。R-2 の準備: factcheck.py の source_label(210行〜)・_cell/_sources_cell/write_factcheck_report(379行〜)と、出典の記録(SourceRecord)の本文を貼る | 0.2h | 手順を提示済み(報告待ち) |
-| 2 | R-2 review_report.py の実装・実行(LLM なし。費用なし)、review_report.md のコミット。目視で、講師の視点(短時間で確認できるか)を確認 | 1.5h | 12/26 |
-| 3 | 自分で正誤を付けた評価セット: ローカルのCSV(主張の短い文・根拠の場所・ラベル欄)を生成し、約30〜40件に正誤を付けて、判定モデルとの一致率を測る(誤りを入れた主張を含める。LLM なし) | 1.5h | 12/27〜12/30 |
-| 4 | README の下書き(M-11 ①〜⑤。③は所要時間・費用の目安)、題材設定に任意の subtitle を追加 | 1h | 12/28〜 |
-| 5 | 予算の見直し(LSA_BUDGET_USD の引き上げは、3回の再生成の評価の前) | 0.2h | 随時 |
+| 1 | review_report.py・tests の検証、2題材での実行(LLM なし。費用なし)、講師の視点での確認(一覧・出典のたどりやすさ・理由の分かりやすさ)、review_report.md のコミット、作業ログの保存・コミット | 0.5h | 手順を提示済み(報告待ち) |
+| 2 | 自分で正誤を付けた評価セット: ローカルのCSV(主張の短い文・根拠の場所・ラベル欄)を生成し、約30〜40件に正誤を付けて、判定モデルとの一致率を測る(誤りを入れた主張を含める。LLM なし) | 1.5h | 12/27〜12/30 |
+| 3 | README の下書き(M-11 ①〜⑤。③は所要時間・費用の目安)、題材設定に任意の subtitle を追加 | 1h | 12/28〜 |
+| 4 | 予算の見直し(LSA_BUDGET_USD の引き上げは、3回の再生成の評価の前) | 0.2h | 随時 |
+| 5 | lsa run(一連の実行。M-1)の設計: 調査 → 構成 → 本文 → 図 → ファクトチェック → 確認レポート → pptx を、1つのコマンドで | 1h | 1/2〜 |
 
 進捗
 - [x] P0 環境 / P1 要件・設計・目標水準(12/20) / P2 調査・出典記録・フォールバック / P2b 情報源の見直し(12/20) / P2c 運営回答の反映(12/23)
@@ -143,7 +144,7 @@
 - [ ] P4 pptx生成・図表・講師ノート(前倒し中)
   - [x] 4-0 テンプレートの構造・書式の確認 / 4-1 文字量の計算(textfit) / 4-2 部品の複製・差し替え(template_lib) / 4-3 v1 の生成 / 4-4 O-2 図のデータ生成(diagram.py)と部品(フロー・表・格子)/ 4-4b 文節での改行(linebreak.py)/ 4-5 準拠率・枚数・文字数(compliance.py。12/25)
   - [ ] はみ出し・重なりの検査(R-1) / lsa run の追加 / 正式テンプレートの再解析(12月末配布予定)
-- [ ] P5 R-2(第2週に前倒し)・R-1(第4〜7週) / P6 評価実験・O-3・O-1 / P7 README・説明資料・提出前チェック(毎週0.5h+第10週+最終週)
+- [ ] P5 R-2(review_report.py。実装済・実行待ち)・R-1(第4〜7週) / P6 評価実験・O-3・O-1 / P7 README・説明資料・提出前チェック(毎週0.5h+第10週+最終週)
 
 
 ## 5. コミット履歴(主な節目。全履歴は git log)
@@ -151,9 +152,9 @@
 - P2: f37e01a 調査パイプライン / 76ca891 取得ログ / abce643 方針文書・整合性テスト。P2b・P2c: 3bd8091 方針(取得しない) / 359e4ab・f9e0277 設定 / 16fb4b1 記録 / 5973aed arxiv.org の間隔 / 4be80ae 方針文書 / 252903b 設計書 v1.0.2
 - P3: 1326ddd 参考資料の読み込み / 0e16877・9f13cb1 根拠ID・索引 / 5927467 構成案の2段階方式 / 84077b2 診断 / f0d5cad ページ割り当て / a3e6054 スライド仕様(write.py) / d095c29 スライド仕様の指標 / 5864daf ファクトチェック / 456e37d 結果 / 51e91b2 転載防止(guard.py) / b57a148 評価セット(evalset.py) / 5063653 評価結果 / 855019f 2モデルの一致率(agreement.py) / 5efdc01 一致率の指標 / 2d275f7 agreement.py に --label・--cache-tag / 244a2c2 安定性の指標 / 127f47b 誤り検出の比較(evalcompare.py) / 5f68a4e 誤り検出の比較の指標 / 5a28985 評価の拡張(evalextend.py) / 86a291f 評価の拡張の指標
 - P4: 396b1ff テンプレート構造の確認(inspect_template.py) / 17ff5f5 文字量の計算(textfit.py) / a62f1a0 部品の複製の基盤(template_lib.py) / c1ad62b pptx生成 v1 / 782ddab ページ番号の二重表示の修正 / 0fe18a7 図のデータ生成(diagram.py) / 8a53d9d 図のデータ生成の指標 / 32599c9 図の部品(フロー・表・格子) / a294ce3 文節での折り返し(linebreak.py) / 907e4f1 準拠率・枚数・文字数(compliance.py) / ba78c23 pptx の指標
-- worklog: ec94773 3-5の反映 / 8cff14b 評価セットの反映 / 27dd85a pptx生成の設計メモ / db1ce3b テンプレート書式の反映 / e1670db スペックの形の反映 / a71441c pptx v1 の反映 / d52e0b0 表の書式・図のデータ生成の設計の反映 / fe74ef3 図の部品の目視確認・改行位置の方針の反映 / 57f5fac 改行位置の実装・目視確認の反映 / 0d0ce0e 3-7bの進め方の反映 / 5c5d797 factcheck のコードの形の反映 / 3b3fa48 agreement.py の実装の反映 / cf47052 判定の安定性(1回目)の反映 / dc56bd0 判定の安定性(2回目)・実額の確認・準拠率の実装の反映 / 0a7b8af 準拠率の結果・実額の確認・誤り検出の比較の実装の反映 / 8e92c86 誤り検出の比較の結果・評価の拡張の実装の反映(origin/main、12/25 17:0x)
-テスト: pytest 245件成功(12/25 17:0x)。Actions: 緑(12/23 前回確認。最新 push 後は未確認)
-未コミット: docs/worklog.md(本更新)
+- worklog: ec94773 3-5の反映 / 8cff14b 評価セットの反映 / 27dd85a pptx生成の設計メモ / db1ce3b テンプレート書式の反映 / e1670db スペックの形の反映 / a71441c pptx v1 の反映 / d52e0b0 表の書式・図のデータ生成の設計の反映 / fe74ef3 図の部品の目視確認・改行位置の方針の反映 / 57f5fac 改行位置の実装・目視確認の反映 / 0d0ce0e 3-7bの進め方の反映 / 5c5d797 factcheck のコードの形の反映 / 3b3fa48 agreement.py の実装の反映 / cf47052 判定の安定性(1回目)の反映 / dc56bd0 判定の安定性(2回目)・実額の確認・準拠率の実装の反映 / 0a7b8af 準拠率の結果・実額の確認・誤り検出の比較の実装の反映 / 8e92c86 誤り検出の比較の結果・評価の拡張の実装の反映 / a5e691e 評価の拡張の結果・PDFの再確認(R-2の前倒し)の反映(origin/main、12/25 17:1x)
+テスト: pytest 245件成功(12/25 17:0x)。review_report の追加後は248件の見込み。Actions: 緑(12/23 前回確認。最新 push 後は未確認)
+未コミット: src/lsa/review_report.py・tests/test_review_report.py(保存後)、docs/worklog.md(本更新)
 
 
 ## 6. 未解決・確認事項
@@ -161,6 +162,7 @@
 - 判定の揺れ(約3%。支持↔確認不能の境界)。不支持は安定。「3回判定して1回でも支持以外なら確認要」は採用しない(記録のみ)。説明資料の限界の節に書く
 - 軽量モデルは、判定モデルより、誤りの見逃しが多く(不支持のみの再現率 83.0% vs 91.5%)、誤検出率も高い(git で 20.0%)。判定には判定モデルを使う(説明資料に書く。標本は小さい)
 - 誤り注入の評価は、書き換えが誤りになっている保証がなく(ルールを除く)、対照のラベルも判定による推定。発注書4章の例にある「自分で正誤を付けた評価セット」を、小さく(約30〜40件)実施して補う(12/27〜12/30。ローカルCSV。生成物の本文は共有しない)
+- R-2 の確認レポートの見た目・文言は、講師の視点で確認する(実行後。直したい点があれば反映)
 - 準拠率は構造上100%(弱い証拠)。説明資料に限界を書き、はみ出し・重なり・見た目は R-1 の画像化と目視で補う
 - ファクトチェック結果をリポジトリに含める発注書7章の要求と、M-7 の両立: 主張の短い文・判定・出典のURLのみをコミット(回答一覧に関連回答なし。guard.py で転載を防止)。提出前に再確認
 - テンプレート: 日本語フォント(ea 空)の扱い、行間(Meiryo)の補正値(LibreOffice の画像で確認)、think-cell オブジェクトの扱い。正式テンプレート(12月末配布)で変わる可能性
@@ -185,7 +187,7 @@
 - 12/22 判断基準の明文化、arxiv.org を15秒に
 - 12/23 P2c完了、3-2 根拠ID・索引、3-3 構成案、3-4 スライド仕様、判定モデルの確認、3-5 ファクトチェック(実行・人手の確認)、転載防止、3-7a 誤り注入の評価、テンプレートの構造・書式の確認、textfit、template_lib、pptx生成 v1(実行・目視確認)
 - 12/24 ページ番号の二重表示の修正、作業ログの省略しすぎを是正、O-2 の前倒し、図のデータ生成(diagram.py)、図の部品(フロー・表・格子)、文節での改行(linebreak.py)。いずれも目視確認済み。3-7b-① 2モデルの一致率(68件で一致94.1%)、3-7b-④ 判定の安定性(136件で一致97.8%)、AI Studio の実額の確認(97.2円)
-- 12/25 4-5 準拠率・枚数・文字数(compliance.py。準拠率すべて100%、枚数31、文字数 平均88.3/103.6)、3-7b-⑥ 誤り検出の比較(軽量モデルは不支持のみの再現率 83.0% < 判定モデル 91.5%)、除外の原因の特定と評価の拡張(evalextend.py。66組で再現率 97.0%・誤検出率 6.1%。信頼区間でも目標達成)。PDF の再読み込みで、R-2 の前倒しと、自分で正誤を付けた評価セットの追加を決定(17:40)。第1週の計画を完了
+- 12/25 4-5 準拠率・枚数・文字数(compliance.py)、3-7b-⑥ 誤り検出の比較、除外の原因の特定と評価の拡張(66組で再現率 97.0%・誤検出率 6.1%。信頼区間でも目標達成)。PDF の再読み込みで、R-2 の前倒しと、自分で正誤を付けた評価セットの追加を決定。R-2 確認レポート(review_report.py)の実装(17:50)。第1週の計画を完了
 
 
 ## 8. AIへの依頼ルール(新しいチャットへの引き継ぎ用)
