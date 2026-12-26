@@ -4,6 +4,7 @@ audience = "本講座の受講を始める前の受講生(プレ講座)"
 keywords = ["リポジトリ", "コミット", "ブランチ", "プルリクエスト", "フォーク", "GitHub上での提出の流れ"]
 reference_files = ["01_Git・GitHub_講義資料.pdf"]
 slide_count = 30
+subtitle = "プレ講座"
 max_sources = 14
 search_results_per_query = 4
 

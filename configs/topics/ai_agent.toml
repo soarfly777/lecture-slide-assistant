@@ -4,6 +4,7 @@ audience = "第1回・第2回の内容を学んだ受講生(第3回)"
 keywords = ["ループ", "ツール", "メモリ", "構造化出力", "停止条件"]
 reference_files = ["第3回 講義資料.pdf"]
 slide_count = 30
+subtitle = "第3回"
 max_sources = 12
 search_results_per_query = 4
 
