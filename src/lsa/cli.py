@@ -240,8 +240,14 @@ def cmd_write(args) -> int:
 
 
 def main(argv=None) -> int:
+    given = sys.argv[1:] if argv is None else list(argv)
+    if given[:1] == ["run"]:
+        from lsa.run import main as run_main
+
+        return run_main(given[1:])
     parser = argparse.ArgumentParser(prog="lsa")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("run", help="調査からpptx生成までを一連で実行(段階ごとの時間・リクエスト数・費用)")
     research = sub.add_parser("research", help="調査と出典記録")
     research.add_argument("--topic", required=True, help="題材設定TOMLのパス")
     research.add_argument("--mode", choices=MODES, default="online")
