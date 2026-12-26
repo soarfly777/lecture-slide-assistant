@@ -26,6 +26,7 @@ class TopicConfig:
     max_sources: int
     search_results_per_query: int
     exclude_url_patterns: list[str] = field(default_factory=list)
+    subtitle: str = ""
 
 
 def _list_of_str(data: dict, key: str, required: bool = False) -> list[str]:
@@ -69,6 +70,9 @@ def load_topic(path) -> TopicConfig:
     excludes = _list_of_str(data, "exclude_url_patterns")
     for pattern in excludes:
         _check_regex(pattern)
+    subtitle = data.get("subtitle", "")
+    if not isinstance(subtitle, str) or len(subtitle) > 8:
+        raise ValueError("subtitle は8文字以内の文字列にしてください")
     return TopicConfig(
         id=topic_id,
         title=data["title"],
@@ -85,4 +89,6 @@ def load_topic(path) -> TopicConfig:
         max_sources=int(data.get("max_sources", 20)),
         search_results_per_query=int(data.get("search_results_per_query", 5)),
         exclude_url_patterns=excludes,
+        subtitle=subtitle,
     )
+

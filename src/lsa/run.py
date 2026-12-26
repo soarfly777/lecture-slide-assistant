@@ -135,10 +135,11 @@ def main(argv=None) -> int:
         print("--template に配布テンプレートの pptx のパスを指定してください(build_pptx・compliance に必要)")
         return 2
     topic = load_topic(args.topic)
+    subtitle = args.subtitle or topic.subtitle
 
     def arguments_for(name: str) -> list[str]:
-        return stage_args(name, args.topic, args.template, args.mode, args.subtitle, args.cache_tag)
-
+        return stage_args(name, args.topic, args.template, args.mode, subtitle, args.cache_tag)
+        
     def runner(name: str) -> int:
         module = importlib.import_module(ENTRY[name])
         try:
