@@ -35,10 +35,37 @@ class Backend(Protocol):
         temperature: float,
     ) -> LLMResult: ...
 
+RETRIABLE_ERROR_NAMES = frozenset(
+    {
+        "ReadError",
+        "WriteError",
+        "ConnectError",
+        "ConnectTimeout",
+        "ReadTimeout",
+        "PoolTimeout",
+        "RemoteProtocolError",
+        "NetworkError",
+        "TimeoutException",
+        "TransportError",
+    }
+)
+
+
+def _is_connection_error(exc: BaseException | None) -> bool:
+    depth = 0
+    while exc is not None and depth < 5:
+        if isinstance(exc, (ConnectionError, TimeoutError)):
+            return True
+        if any(cls.__name__ in RETRIABLE_ERROR_NAMES for cls in type(exc).__mro__):
+            return True
+        exc = exc.__cause__ or exc.__context__
+        depth += 1
+    return False
+
 
 def is_retriable(exc: Exception) -> bool:
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-    return code in RETRIABLE_CODES
+    return code in RETRIABLE_CODES or _is_connection_error(exc)
 
 
 class GeminiBackend:
