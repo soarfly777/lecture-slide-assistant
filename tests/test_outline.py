@@ -250,11 +250,11 @@ def test_check_outline_reports_problems():
 
 
 def test_chapter_limit_scales_with_slide_count():
-    assert max_chapters(30) == 7
+    assert max_chapters(30) == 6
     assert max_chapters(5) == 2
     slides = [_s(1, "cover", "表紙", [])]
-    slides += [_s(number, "chapter", f"章{number}", []) for number in range(2, 9)]
-    slides += [_s(number, "body", f"本文{number}", ["ref:t:p1"]) for number in range(9, 30)]
+    slides += [_s(number, "chapter", f"章{number}", []) for number in range(2, 8)]
+    slides += [_s(number, "body", f"本文{number}", ["ref:t:p1"]) for number in range(8, 30)]
     slides.append(_s(30, "summary", "まとめ", []))
     problems = check_outline(Outline("t", slides, []), slide_count=30)
     assert not any("chapter" in problem for problem in problems)
@@ -353,4 +353,12 @@ def test_cli_lists_outline_command(capsys):
     with pytest.raises(SystemExit):
         main(["-h"])
     assert "outline" in capsys.readouterr().out
-    
+
+def test_seven_chapters_exceed_the_cap():
+    slides = [_s(1, "cover", "表紙", [])]
+    slides += [_s(number, "chapter", f"章{number}", []) for number in range(2, 9)]
+    slides += [_s(number, "body", f"本文{number}", ["ref:t:p1"]) for number in range(9, 30)]
+    slides.append(_s(30, "summary", "まとめ", []))
+    problems = check_outline(Outline("t", slides, []), slide_count=30)
+    assert any("chapter" in problem for problem in problems)
+        
