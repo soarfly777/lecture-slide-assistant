@@ -210,12 +210,7 @@
 ### スライド 25: プルリクエストと開発フロー
 
 - 主張 1 件(確認要 1 件)
-- 出典: 講義資料 p42
-- 出典: 講義資料 p43
-- 出典: 講義資料 p44
-- 出典: 講義資料 p45
 - 出典: docs.github.com「Quickstart for pull requests - GitHub Docs」 https://docs.github.com/en/pull-requests/get-started/pull-request-quickstart(公開 不明・更新 不明・取得 2026-12-20)
-- 出典: docs.github.com「Pull requests - GitHub Docs」 https://docs.github.com/en/pull-requests/reference/pull-requests(公開 不明・更新 不明・取得 2026-12-20)
 
 | 主張 | 判定 | 確認 | 理由 |
 |---|---|---|---|
