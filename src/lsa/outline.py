@@ -230,8 +230,9 @@ def ensure_assigned(slides: list[SlideOutline], assigned: list[list[str]]) -> li
     fixed: list[SlideOutline] = []
     for position, slide in enumerate(slides):
         wanted = assigned[position] if position < len(assigned) else []
-        if wanted and not any(value in slide.evidence_ids for value in wanted):
-            slide = replace(slide, evidence_ids=[wanted[0], *slide.evidence_ids])
+        missing = [value for value in wanted if value not in slide.evidence_ids]
+        if missing:
+            slide = replace(slide, evidence_ids=[*missing, *slide.evidence_ids])
         fixed.append(slide)
     return fixed
 
