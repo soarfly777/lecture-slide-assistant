@@ -41,6 +41,21 @@ def source_line(entry: dict, records_by_id: dict) -> str:
     return f"{record.publisher}「{title}」 {record.url}({dates}{old})"
 
 
+def review_points(item) -> str:
+    points = []
+    if item.verdict == "unsupported":
+        points.append("出典の記述と食い違う可能性があります。出典の該当箇所を開いて見比べてください")
+    if item.verdict == "unverifiable":
+        points.append("根拠が見つかりません。出典を探して追記するか、主張を削ってください")
+    if any(reason.startswith("出典の鮮度") for reason in item.review_reasons):
+        points.append("出典に公開日・更新日がない、または古いため、公式ページで最新の内容か確認してください")
+    if item.downgraded and item.reason.startswith("字句が根拠にない"):
+        _, _, words = item.reason.partition(": ")
+        if words:
+            points.append("根拠に現れない語: " + words)
+    return "。".join(points)
+
+
 def _slide_section(slide: dict, claims: list[ClaimVerdict], records_by_id: dict) -> list[str]:
     flagged = [item for item in claims if item.review]
     lines = [f"### スライド {slide['no']}: {_cell(slide['title'])}", ""]
@@ -92,14 +107,21 @@ def build_report(
         lines.append(f"| {no} | {_cell(titles.get(no, ''))} | {number} 件 |")
     if not flagged:
         lines.append("| - | なし | - |")
-    lines += ["", "## 確認が必要な箇所", "", "| スライド | 主張 | 判定 | 理由 | 出典 |", "|---|---|---|---|---|"]
+    lines += [
+        "",
+        "## 確認が必要な箇所",
+        "",
+        "| スライド | 主張 | 判定 | 理由 | 確認のポイント | 出典 |",
+        "|---|---|---|---|---|---|",
+    ]
     for item in flagged:
         lines.append(
             f"| {item.slide_no} | {_cell(item.text)} | {NAMES[item.verdict]} | "
-            f"{_cell('、'.join(item.review_reasons))} | {_sources_cell(item, records_by_id)} |"
+            f"{_cell('、'.join(item.review_reasons))} | {_cell(review_points(item))} | "
+            f"{_sources_cell(item, records_by_id)} |"
         )
     if not flagged:
-        lines.append("| - | なし | - | - | - |")
+        lines.append("| - | なし | - | - | - | - |")
     lines += ["", "## スライドごとの出典と判定", ""]
     for slide in slides:
         claims = by_slide.get(slide["no"], [])
