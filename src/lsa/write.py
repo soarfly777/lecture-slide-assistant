@@ -89,7 +89,7 @@ class SpecResult:
     retitled: int
     trimmed: int
     dropped_ids: int
-
+    filled: int = 0
 
 def id_kind(evidence_id: str) -> str:
     if evidence_id.startswith("ref:"):
@@ -343,6 +343,42 @@ def _plain_spec(slide: dict, title: str, blocks: list[str]) -> SlideSpec:
     )
 
 
+def fill_missing_evidence(
+    spec: SlideSpec, index: EvidenceIndex, allowed_ids: set[str]
+) -> tuple[SlideSpec, int]:
+    if all(claim.evidence_ids for claim in spec.claims):
+        return spec, 0
+    filled = 0
+    claims: list[Claim] = []
+    for claim in spec.claims:
+        if claim.evidence_ids:
+            claims.append(claim)
+            continue
+        best = None
+        for item, score in index.search(claim.text, k=len(index.items)):
+            if score > 0 and item.id in allowed_ids:
+                best = item.id
+                break
+        if best is None:
+            claims.append(claim)
+        else:
+            claims.append(Claim(claim.text, claim.kind, [best]))
+            filled += 1
+    patched = SlideSpec(
+        spec.no,
+        spec.role,
+        spec.title,
+        spec.blocks,
+        claims,
+        spec.notes,
+        spec.diagram,
+        spec.volatility,
+        spec.evidence_ids,
+        spec.sources,
+    )
+    return patched, filled
+
+
 def generate_spec(
     topic: TopicConfig,
     outline_slides: list[dict],
@@ -368,7 +404,7 @@ def generate_spec(
     result_slides: list[SlideSpec] = []
     problems: list[str] = []
     chapter_titles: list[str] = []
-    calls = retitled = trimmed = dropped_ids = 0
+    calls = retitled = trimmed = dropped_ids = filled_claims = 0
     if cover is not None:
         result_slides.append(_plain_spec(cover, str(cover.get("title", "")), []))
     for number, group in enumerate(groups, start=1):
@@ -414,6 +450,11 @@ def generate_spec(
         new_title, specs, _, dropped = best
         fitted = [fit_chars(spec, limit) for spec in specs]
         trimmed += sum(1 for before, after in zip(specs, fitted) if before is not after)
+        patched = [
+            fill_missing_evidence(spec, index, allowed.get(spec.no, set())) for spec in fitted
+        ]
+        fitted = [pair[0] for pair in patched]
+        filled_claims += sum(pair[1] for pair in patched)
         dropped_ids += dropped
         problems.extend(spec_problems(fitted, limit, section_texts))
         original = str(chapter.get("title", ""))
@@ -425,8 +466,10 @@ def generate_spec(
         result_slides.extend(_body_with_sources(spec, records_by_id) for spec in fitted)
     if summary is not None:
         result_slides.append(_plain_spec(summary, str(summary.get("title", "")), chapter_titles))
-    return SpecResult(result_slides, problems, calls, limit, retitled, trimmed, dropped_ids)
-
+    return SpecResult(
+        result_slides, problems, calls, limit, retitled, trimmed, dropped_ids, filled_claims
+    )
+    
 
 def compute_spec_metrics(result: SpecResult) -> dict:
     body = [slide for slide in result.slides if slide.role == "body"]
