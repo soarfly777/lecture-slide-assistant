@@ -484,6 +484,8 @@ def compute_spec_metrics(result: SpecResult) -> dict:
         "over_limit": sum(1 for size in sizes if size > result.limit),
         "claims": len(claims),
         "claims_cited": cited,
+        "claims_filled": result.filled,
+        "llm_cited_rate": round((cited - result.filled) / len(claims), 3) if claims else 0.0,
         "cited_rate": round(cited / len(claims), 3) if claims else 0.0,
         "kinds": dict(sorted(Counter(claim.kind for claim in claims).items())),
         "diagrams": dict(sorted(Counter(slide.diagram for slide in body).items())),
@@ -526,6 +528,8 @@ def write_spec_report(path, topic: TopicConfig, result: SpecResult, today: date)
         f"(上限 {metrics['limit']}、超過 {metrics['over_limit']} 枚、削って収めた {metrics['trimmed']} 枚)",
         f"- 事実の主張: {metrics['claims']} 件(根拠IDあり {metrics['claims_cited']} 件、"
         f"{metrics['cited_rate']:.1%})",
+        f"- 根拠IDを検索で補った主張: {metrics['claims_filled']} 件"
+        f"(LLMが付けた割合 {metrics['llm_cited_rate']:.1%})",
         f"- 主張の種類: {kinds}",
         f"- 図表の種類: {diagrams}",
         f"- 講師ノートあり: {metrics['notes_filled']} 枚",
