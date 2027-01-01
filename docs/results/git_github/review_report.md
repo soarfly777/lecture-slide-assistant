@@ -1,6 +1,6 @@
 # 講師向け確認レポート: GitとGitHubの使い方
 
-- 出力日: 2026-12-25
+- 出力日: 2027-01-01
 - 判定モデル: gemini-3.6-flash
 - 本ファイルは、主張の短い文・判定・出典のみを含み、根拠の抜粋やスライド本文は含まない
 - 主張 35 件: 支持 35 / 不支持 0 / 確認不能 0(確認要箇所 4 件)
@@ -17,12 +17,12 @@
 
 ## 確認が必要な箇所
 
-| スライド | 主張 | 判定 | 理由 | 出典 |
-|---|---|---|---|---|
-| 8 | Gitは分散型バージョン管理システムである | 支持 | 出典の鮮度: unknown | https://docs.github.com/en/get-started/using-git/about-git |
-| 13 | コミットは特定の時点でのファイル状態を記録したスナップショットである | 支持 | 出典の鮮度: unknown | 講義資料 p18<br>https://docs.github.com/en/get-started/using-git/about-git |
-| 17 | フォークは他人のプロジェクトを自分のアカウントにコピーする機能である | 支持 | 出典の鮮度: unknown | https://docs.github.com/en/get-started/using-git/about-git |
-| 25 | プルリクエストはメインへの反映前にレビューを受ける仕組み | 支持 | 出典の鮮度: unknown | https://docs.github.com/en/pull-requests/get-started/pull-request-quickstart |
+| スライド | 主張 | 判定 | 理由 | 確認のポイント | 出典 |
+|---|---|---|---|---|---|
+| 8 | Gitは分散型バージョン管理システムである | 支持 | 出典の鮮度: unknown | 出典に公開日・更新日がない、または古いため、公式ページで最新の内容か確認してください | https://docs.github.com/en/get-started/using-git/about-git |
+| 13 | コミットは特定の時点でのファイル状態を記録したスナップショットである | 支持 | 出典の鮮度: unknown | 出典に公開日・更新日がない、または古いため、公式ページで最新の内容か確認してください | 講義資料 p18<br>https://docs.github.com/en/get-started/using-git/about-git |
+| 17 | フォークは他人のプロジェクトを自分のアカウントにコピーする機能である | 支持 | 出典の鮮度: unknown | 出典に公開日・更新日がない、または古いため、公式ページで最新の内容か確認してください | https://docs.github.com/en/get-started/using-git/about-git |
+| 25 | プルリクエストはメインへの反映前にレビューを受ける仕組み | 支持 | 出典の鮮度: unknown | 出典に公開日・更新日がない、または古いため、公式ページで最新の内容か確認してください | https://docs.github.com/en/pull-requests/get-started/pull-request-quickstart |
 
 ## スライドごとの出典と判定
 
