@@ -18,6 +18,7 @@ ROLES = ("cover", "chapter", "body", "summary")
 VOLATILITY = ("high", "low")
 SLIDE_TOLERANCE = 3
 MIN_CHAPTERS = 2
+MAX_CHAPTERS = 6
 MIN_POINTS_USED = 3
 MAX_REF_CHARS = 2500
 MAX_ATTEMPTS = 2
@@ -104,7 +105,7 @@ class OutlineResult:
 
 
 def max_chapters(slide_count: int) -> int:
-    return max(MIN_CHAPTERS, slide_count // 4)
+    return min(MAX_CHAPTERS, max(MIN_CHAPTERS, slide_count // 4))
 
 
 def parse_json_object(text: str) -> dict:
